@@ -591,9 +591,12 @@
         </div>
         <div id="cc-leaderboard" class="cc-section rounded-3xl bg-[#0a1420]/95 border border-indigo-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
           <div class="flex items-center justify-between gap-3 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-indigo-300">Live standings</div><div class="text-lg font-extrabold text-white mt-0.5">Global Leaderboard</div></div><span class="text-[9px] font-mono-tech text-slate-500">SYNCED USERS</span></div>
-          <div id="leagueLeaderboardStatus" class="text-[10px] text-slate-500 mb-2">Connect an account and sync study data to appear here.</div>
+          <div id="leagueLeaderboardStatus" class="text-[10px] text-slate-500 mb-2">Create an account and sync your study data to join the worldwide board.</div>
           <div id="leagueLeaderboardRows" class="space-y-2 max-h-48 overflow-y-auto"></div>
-          <button id="leagueOpenLeaderboardBtn" type="button" class="mt-3 text-[10px] font-semibold text-indigo-300 hover:text-white transition">Open full leaderboard →</button>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <button id="ccAccountSyncBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25 transition">Account · Sign in / Sync</button>
+            <button id="ccRefreshLeaderboardBtn" type="button" class="px-3 py-2 rounded-full bg-white/[.05] border border-white/[.08] text-[10px] font-semibold text-slate-300 hover:text-white transition">Refresh board</button>
+          </div>
         </div>
       </div>
       <div id="cc-reports" class="cc-section rounded-3xl bg-gradient-to-br from-[#101d2b] to-[#0a1420] border border-cyan-300/15 p-4 sm:p-5 mb-5 shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
@@ -2597,7 +2600,7 @@
         rows.innerHTML = '';
         const entries = Array.isArray(result.entries) ? result.entries : [];
         if (!entries.length) {
-          status.textContent = 'No synced study totals yet. Sync your account to join.';
+          status.textContent = 'No accounts have synced study data yet. Tap Account · Sign in / Sync, create your account, then sync this device.';
           return;
         }
         status.textContent = 'Ranked by total synced study hours.';
@@ -3386,6 +3389,12 @@
     }
 
     document.getElementById('openAccountBtn').addEventListener('click', openAccountModal);
+    document.getElementById('ccAccountSyncBtn')?.addEventListener('click', openAccountModal);
+    document.getElementById('ccRefreshLeaderboardBtn')?.addEventListener('click', () => {
+      const status = document.getElementById('leagueLeaderboardStatus');
+      if (status) status.textContent = 'Refreshing global standings…';
+      loadGlobalLeaderboard();
+    });
     document.getElementById('closeAccountBtn').addEventListener('click', closeAccountModal);
     document.getElementById('loginAccountBtn').addEventListener('click', () => authenticateAccount('login'));
     document.getElementById('registerAccountBtn').addEventListener('click', () => authenticateAccount('register'));

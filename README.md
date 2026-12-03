@@ -21,6 +21,7 @@ The API uses PostgreSQL. Use Supabase for the database and Render for the Node.j
 3. When prompted, set `DATABASE_URL` to the Supabase PostgreSQL connection string. Render generates `JWT_SECRET` automatically.
 4. Apply the blueprint and wait for the service to finish deploying.
 5. Open `https://YOUR-RENDER-SERVICE.onrender.com/api/health`. It should return `ok: true` and `database: "connected"`.
+6. To enable Medical Search, create a key at [Groq Console](https://console.groq.com/keys) and add it to the Render service as `GROQ_API_KEY`. Keep the key in the server environment only; never add it to `frontend/` or commit it. The default model is `openai/gpt-oss-120b`; optionally set `GROQ_MODEL` to another Groq-supported model.
 
 ### 3. Connect the frontend
 After the API is deployed, set `apiBaseUrl` in `frontend/config.js` to the Render service origin (no trailing `/api`), then commit and wait for GitHub Pages to redeploy:

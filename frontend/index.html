@@ -311,23 +311,23 @@
     .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
     .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
     .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
-    .leaderboard-podium{position:relative;min-width:0;min-height:154px;padding:14px 7px 13px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(148,163,184,.18);border-radius:20px;background:linear-gradient(155deg,rgba(15,30,46,.97),rgba(5,12,22,.99));box-shadow:inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
-    .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--podium-accent),transparent);opacity:.8}
-    .leaderboard-podium.rank-1{min-height:190px;--podium-accent:#facc15;border-color:rgba(250,204,21,.62);background:radial-gradient(ellipse at 50% 0%,rgba(250,204,21,.22),transparent 62%),linear-gradient(155deg,#302a17,#0b1420 76%);box-shadow:0 0 30px rgba(250,204,21,.12),inset 0 1px 0 rgba(255,255,255,.1)}
-    .leaderboard-podium.rank-2{min-height:162px;--podium-accent:#cbd5e1;border-color:rgba(203,213,225,.42);background:radial-gradient(ellipse at 50% 0%,rgba(203,213,225,.12),transparent 62%),linear-gradient(155deg,#1c2938,#09121e)}
-    .leaderboard-podium.rank-3{min-height:148px;--podium-accent:#c08457;border-color:rgba(192,132,87,.48);background:radial-gradient(ellipse at 50% 0%,rgba(192,132,87,.14),transparent 62%),linear-gradient(155deg,#2b201c,#09121e)}
-    .leaderboard-medal{width:48px;height:48px;display:grid;place-items:center;position:relative;margin-bottom:7px;border-radius:50%;font:900 18px 'JetBrains Mono',monospace;color:#111827;background:radial-gradient(circle at 35% 25%,#fff8c7 0%,var(--podium-medal) 48%,#795b16 100%);border:2px solid rgba(255,255,255,.72);box-shadow:0 0 0 4px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.4),0 0 22px var(--podium-glow)}
-    .rank-1 .leaderboard-medal{--podium-medal:#facc15;--podium-glow:rgba(250,204,21,.32);width:56px;height:56px;font-size:21px}
-    .rank-2 .leaderboard-medal{--podium-medal:#cbd5e1;--podium-glow:rgba(203,213,225,.2)}
-    .rank-3 .leaderboard-medal{--podium-medal:#c08457;--podium-glow:rgba(192,132,87,.22)}
-    .leaderboard-crown{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:17px;filter:drop-shadow(0 2px 5px rgba(250,204,21,.5))}
-    .leaderboard-place{font-size:9px;letter-spacing:.16em;font-weight:900;color:var(--podium-accent);text-transform:uppercase}
-    .leaderboard-podium-name{max-width:100%;font-size:11px;font-weight:850;color:#f8fafc;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
-    .leaderboard-score{font:800 19px 'JetBrains Mono',monospace;color:#c9f7ff;margin-top:7px;text-shadow:0 0 16px rgba(34,211,238,.2)}
-    .leaderboard-podium.rank-1 .leaderboard-score{font-size:22px;color:#fff1a8;text-shadow:0 0 18px rgba(250,204,21,.18)}
-    .leaderboard-podium-meta{font-size:9px;color:#b7c7d8;margin-top:4px}
-    .leaderboard-podium-xp{font-size:9px;color:#c4b5fd;margin-top:3px}
-    .leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(148,163,184,.12);border-radius:14px;background:linear-gradient(100deg,rgba(15,27,41,.9),rgba(7,14,24,.9))}
+    .leaderboard-podium{position:relative;min-width:0;min-height:148px;padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(148,163,184,.14);border-radius:16px;background:rgba(12,22,34,.82);overflow:hidden}
+    .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--podium-accent);opacity:.72}
+    .leaderboard-podium.rank-1{min-height:166px;--podium-accent:#c9a85b;border-color:rgba(201,168,91,.28);background:linear-gradient(180deg,rgba(201,168,91,.075),rgba(12,22,34,.9) 58%)}
+    .leaderboard-podium.rank-2{min-height:154px;--podium-accent:#aebbc9;border-color:rgba(174,187,201,.2);background:linear-gradient(180deg,rgba(174,187,201,.055),rgba(12,22,34,.9) 58%)}
+    .leaderboard-podium.rank-3{min-height:146px;--podium-accent:#b88768;border-color:rgba(184,135,104,.22);background:linear-gradient(180deg,rgba(184,135,104,.06),rgba(12,22,34,.9) 58%)}
+    .leaderboard-medal{width:36px;height:36px;display:grid;place-items:center;position:relative;margin-bottom:9px;border-radius:50%;font:700 14px 'JetBrains Mono',monospace;color:#101820;background:#d8dde3;border:1px solid rgba(255,255,255,.24)}
+    .rank-1 .leaderboard-medal{--podium-medal:#d7b765;background:#d7b765;color:#241d0c}
+    .rank-2 .leaderboard-medal{--podium-medal:#c3ccd5;background:#c3ccd5;color:#202a34}
+    .rank-3 .leaderboard-medal{--podium-medal:#bd8c6d;background:#bd8c6d;color:#2b1c14}
+    .leaderboard-crown{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font-size:12px;color:#d7b765}
+    .leaderboard-place{font-size:8px;letter-spacing:.14em;font-weight:700;color:var(--podium-accent);text-transform:uppercase}
+    .leaderboard-podium-name{max-width:100%;font-size:11px;font-weight:700;color:#e8edf3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
+    .leaderboard-score{font:700 18px 'JetBrains Mono',monospace;color:#d8e7ec;margin-top:6px}
+    .leaderboard-podium.rank-1 .leaderboard-score{font-size:19px;color:#e8d39a}
+    .leaderboard-podium-meta{font-size:9px;color:#8998a8;margin-top:5px}
+    .leaderboard-podium-xp{font-size:9px;color:#a9a0c5;margin-top:3px}
+        .leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(148,163,184,.12);border-radius:14px;background:linear-gradient(100deg,rgba(15,27,41,.9),rgba(7,14,24,.9))}
     .leaderboard-rank{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(34,211,238,.08);color:#67e8f9;font:700 11px 'JetBrains Mono',monospace}
 
     @media(max-width:560px) {
@@ -3762,10 +3762,17 @@
           }, 'Watchly AI');
           return;
         } catch (error) {
+          // Keep the built-in study index available if the live AI service is
+          // temporarily unavailable or has not been configured yet.
+          if (exactOrPartial) {
+            displaySearchResult(exactOrPartial, 'Built-in Medical Index');
+            answerSourceBadge.textContent = 'BUILT-IN INDEX · LIVE AI UNAVAILABLE';
+            return;
+          }
           answerSourceBadge.textContent = 'SEARCH UNAVAILABLE';
           answerConciseText.textContent = error.message || 'Could not reach Watchly search. Please try again.';
           answerFlowSteps.innerHTML = '';
-          answerKeyTakeaway.textContent = 'If the server is online but search is not configured, add GEMINI_API_KEY to the Watchly service environment on Render.';
+          answerKeyTakeaway.textContent = 'Live AI search needs GEMINI_API_KEY configured on the Watchly server.';
           return;
         }
       }

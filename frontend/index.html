@@ -1015,8 +1015,14 @@
         </div>
         <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <p id="leaderboardStatus" class="text-xs text-slate-400 mb-3">Connect to a Watchly server to view the global leaderboard.</p>
+      <p id="leaderboardStatus" class="text-xs text-slate-400 mb-3">Local squad board · works without an API on this browser.</p>
+      <div class="rounded-xl border border-cyan-400/15 bg-cyan-400/[.04] p-3 mb-3">
+        <div class="text-[10px] uppercase tracking-wider text-cyan-300 mb-2">Squad members</div>
+        <form id="localSquadForm" class="flex gap-2"><input id="localSquadName" maxlength="20" autocomplete="off" placeholder="Add your name or friend" class="min-w-0 flex-1 rounded-lg bg-slate-950/70 border border-slate-700 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"><button class="px-3 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-xs font-semibold" type="submit">Add</button></form>
+        <div class="mt-2 flex items-center gap-2"><label for="localSquadActive" class="text-[10px] text-slate-400">Studying as</label><select id="localSquadActive" class="min-w-0 flex-1 rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white"><option value="">Personal stats only</option></select></div>
+      </div>
       <div id="leaderboardRows" class="space-y-2"></div>
+      <p class="text-[9px] text-slate-500 mt-3">Local squad scores are stored in this browser. To compete across separate devices, Watchly needs an online shared server.</p>
     </div>
   </div>
 
@@ -1351,6 +1357,8 @@
       subjectMcqs: {},
       studyXp: 0,
       sessionHistory: [],
+      localSquadMembers: [],
+      localSquadActiveId: '',
       // Event ledger for the Daily Operations Report; legacy completed sessions remain untouched.
       sessionEvents: [],
       activeSessionId: null,
@@ -1393,6 +1401,8 @@
           totalSubjectMinutes: parsed.totalSubjectMinutes || {},
           subjectMcqs: parsed.subjectMcqs || {},
           sessionHistory: Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [],
+          localSquadMembers: Array.isArray(parsed.localSquadMembers) ? parsed.localSquadMembers : [],
+          localSquadActiveId: parsed.localSquadActiveId || '',
           sessionEvents: Array.isArray(parsed.sessionEvents) ? parsed.sessionEvents.slice(-1500) : [],
           activeSessionId: parsed.activeSessionId || null,
           activeSessionElapsedMs: Math.max(0, Number(parsed.activeSessionElapsedMs) || 0),
@@ -2009,6 +2019,8 @@
 
       // Daily heatmap total
       state.dailyMinutes[todayKey] = Number(((state.dailyMinutes[todayKey] || 0) + minutes).toFixed(2));
+      const squadMember = (state.localSquadMembers || []).find(member => member.id === state.localSquadActiveId);
+      if (squadMember) { squadMember.minutes = Number(((Number(squadMember.minutes) || 0) + minutes).toFixed(2)); squadMember.sessions = (Number(squadMember.sessions) || 0) + 1; squadMember.updatedAt = new Date().toISOString(); }
 
       // All-time subject total
       state.totalSubjectMinutes[subjId] = Number(((state.totalSubjectMinutes[subjId] || 0) + minutes).toFixed(2));
@@ -3309,35 +3321,52 @@
       }
     }
 
-    async function loadGlobalLeaderboard() {
+    function renderLocalSquadLeaderboard() {
+      const members = Array.isArray(state.localSquadMembers) ? state.localSquadMembers : [];
+      const selector = document.getElementById('localSquadActive');
+      if (selector) {
+        const selected = state.localSquadActiveId || '';
+        selector.innerHTML = '<option value="">Personal stats only</option>';
+        members.forEach(member => { const option = document.createElement('option'); option.value = member.id; option.textContent = member.name; selector.appendChild(option); });
+        selector.value = members.some(member => member.id === selected) ? selected : '';
+      }
       leaderboardRows.innerHTML = '';
-      if (!cloudApiBase) {
-        leaderboardStatus.textContent = 'Global leaderboard is unavailable in local-only mode. Configure the server URL in config.js.';
-        return;
-      }
+      const ranked = members.slice().sort((a,b)=>(Number(b.minutes)||0)-(Number(a.minutes)||0));
+      if (!ranked.length) { leaderboardStatus.textContent = 'Add yourself and your friend to create your local squad. Choose who is studying before starting a focus session.'; return; }
+      leaderboardStatus.textContent = cloudApiBase ? 'Local squad · cloud leaderboard can also be loaded when signed in.' : 'Local squad board · scores update after each completed focus session.';
+      ranked.forEach((member,index) => {
+        const row=document.createElement('div'); row.className='flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0b131e] border '+(member.id===state.localSquadActiveId?'border-cyan-400/40':'border-slate-800');
+        const left=document.createElement('div'); left.className='min-w-0';
+        const name=document.createElement('div'); name.className='text-xs font-semibold text-slate-200 truncate'; name.textContent=(index===0?'♛ ':'')+(index+1)+'. '+member.name+(member.id===state.localSquadActiveId?' · ACTIVE':'');
+        const meta=document.createElement('div'); meta.className='text-[9px] text-slate-500 mt-1'; meta.textContent=(Number(member.sessions)||0)+' completed sessions';
+        const hours=document.createElement('div'); hours.className='text-sm font-mono-tech text-cyan-300 shrink-0'; hours.textContent=((Number(member.minutes)||0)/60).toFixed(1)+' h';
+        left.append(name,meta); row.append(left,hours); leaderboardRows.appendChild(row);
+      });
+    }
+
+    document.getElementById('localSquadForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const input=document.getElementById('localSquadName'); const name=input.value.trim();
+      if(!name) return;
+      if((state.localSquadMembers||[]).some(member=>member.name.toLowerCase()===name.toLowerCase())) { leaderboardStatus.textContent='That squad name already exists.'; return; }
+      const member={id:'squad-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name,minutes:0,sessions:0,createdAt:new Date().toISOString()};
+      state.localSquadMembers=(state.localSquadMembers||[]).concat(member);
+      if(!state.localSquadActiveId) state.localSquadActiveId=member.id;
+      saveState(); input.value=''; renderLocalSquadLeaderboard();
+    });
+    document.getElementById('localSquadActive').addEventListener('change', event => {
+      state.localSquadActiveId=event.target.value || ''; saveState(); renderLocalSquadLeaderboard();
+    });
+
+    async function loadGlobalLeaderboard() {
+      renderLocalSquadLeaderboard();
+      if (!cloudApiBase) return;
       try {
-        leaderboardStatus.textContent = 'Loading real study totals…';
         const result = await cloudRequest('/api/leaderboard');
-        if (!result.entries?.length) {
-          leaderboardStatus.textContent = 'No study totals have been synced yet.';
-          return;
-        }
-        leaderboardStatus.textContent = 'All-time hours from users who have synced their study records.';
-        result.entries.forEach((entry, index) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0b131e] border border-slate-800';
-          const name = document.createElement('span');
-          name.className = 'text-xs font-semibold text-slate-200 truncate';
-          name.textContent = `${index + 1}. ${entry.username}`;
-          const hours = document.createElement('span');
-          hours.className = 'text-xs font-mono-tech text-cyan-300 shrink-0';
-          hours.textContent = `${Number(entry.hours).toFixed(1)} h`;
-          row.append(name, hours);
-          leaderboardRows.appendChild(row);
-        });
-      } catch (error) {
-        leaderboardStatus.textContent = error.message;
-      }
+        if (!result.entries?.length) return;
+        const heading=document.createElement('div'); heading.className='text-[10px] uppercase tracking-wider text-indigo-300 mt-4 mb-2'; heading.textContent='GLOBAL BOARD · SYNCED ACCOUNTS'; leaderboardRows.appendChild(heading);
+        result.entries.forEach((entry,index)=>{ const row=document.createElement('div'); row.className='flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0b131e] border border-indigo-500/20'; const name=document.createElement('span'); name.className='text-xs font-semibold text-slate-200 truncate'; name.textContent=(index+1)+'. '+entry.username; const hours=document.createElement('span'); hours.className='text-xs font-mono-tech text-indigo-300 shrink-0'; hours.textContent=Number(entry.hours).toFixed(1)+' h'; row.append(name,hours); leaderboardRows.appendChild(row); });
+      } catch(error) { leaderboardStatus.textContent='Local squad is working. Global board unavailable: '+error.message; }
     }
 
     document.getElementById('openAccountBtn').addEventListener('click', openAccountModal);

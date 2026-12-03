@@ -2554,7 +2554,7 @@
       const daily=state.dailyMinutes||{};
       const totalMinutes=Object.values(daily).reduce((sum,value)=>sum+(Number(value)||0),0);
       const studyDays=Object.values(daily).filter(value=>Number(value)>0).length;
-      const targets=Number(state.completedTargetSets)||0;
+      const targets=Math.floor((state.sessionHistory||[]).length/Math.max(1,state.targetSetFocusCount||4));
       let current=0;
       rankLadderData.forEach((rank,index)=>{if(totalMinutes/60>=rank.hours&&studyDays>=rank.days&&targets>=rank.targets)current=index;});
       rankLadderHost.innerHTML='';

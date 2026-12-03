@@ -185,13 +185,27 @@ app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   try {
     const prompt = `You are Watchly AI, a concise MBBS study assistant. Answer only what the user asked, in the fewest words that remain clear and accurate. Use simple, natural student-friendly English and a clean, attractive structure. No greetings, introductions, filler, repetition, long paragraphs, or unnecessary background. For a medical term, give a very short meaning; add an everyday Urdu equivalent in brackets when useful. For mechanisms, show only 2-3 essential steps. For comparisons, use a tiny contrast. Use a flow only when it genuinely improves understanding; otherwise return an empty flow. Keep exam pearls only when useful. Preserve essential clinical warnings and uncertainty; never sacrifice safety or accuracy for brevity. Do not invent facts or references, and never claim to have searched the web. If current verification is needed, say briefly that live web verification is unavailable. Return ONLY valid JSON with exactly these keys: concise (usually 1-2 short sentences, ideally under 30 words), flow (0-3 very short steps, or []), takeaway (one short useful exam pearl, or an empty string). Avoid repeating the same information across fields. Query: ${query}`;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
-    });
-    const data = await response.json();
-    if (!response.ok) return res.status(502).json({ error: data.error?.message || 'Search provider returned an error.' });
+    const requestBody = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
+    let response;
+    let data;
+    // Gemini can return 503 during temporary demand spikes. Retry a few times
+    // with short exponential backoff before showing an error to the user.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: requestBody
+      });
+      data = await response.json();
+      if (response.ok || response.status !== 503 || attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** attempt)));
+    }
+    if (!response.ok) {
+      const overloaded = response.status === 503;
+      return res.status(502).json({ error: overloaded
+        ? 'Gemini is temporarily busy. Please try your search again in a moment.'
+        : (data.error?.message || 'Search provider returned an error.') });
+    }
     const raw = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
     if (!raw) return res.status(502).json({ error: 'No answer was returned. Please try a different query.' });
     let parsed;

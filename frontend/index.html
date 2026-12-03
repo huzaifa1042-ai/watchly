@@ -283,23 +283,35 @@
     .tree-float {
       animation: floatSlow 5.5s ease-in-out infinite;
     }
-    /* Command Centre navigation and dashboard shell */
-    #blueprintForestView { scroll-behavior:smooth; }
-    .cc-shell { width:100%; max-width:1180px; margin:0 auto; padding-left:88px; }
-    .cc-sidebar { position:fixed; z-index:25; top:50%; left:12px; transform:translateY(-50%); width:68px; padding:10px 8px; border:1px solid rgba(34,211,238,.18); border-radius:22px; background:rgba(5,13,23,.88); backdrop-filter:blur(18px); box-shadow:0 18px 55px rgba(0,0,0,.45),0 0 28px rgba(34,211,238,.06); display:flex; flex-direction:column; gap:7px; }
-    .cc-nav-btn { min-height:54px; width:100%; border:1px solid transparent; border-radius:15px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#8294a8; background:transparent; transition:all .2s ease; cursor:pointer; }
-    .cc-nav-btn .cc-nav-icon { font-size:18px; line-height:1; }
-    .cc-nav-btn .cc-nav-label { font-size:8px; letter-spacing:.07em; text-transform:uppercase; font-weight:700; }
+    /* Command Centre: focused pages with a persistent bottom dock */
+    .cc-shell { width:100%; max-width:1180px; margin:0 auto; padding:0 8px 104px; }
+    .cc-sidebar { position:fixed; z-index:35; left:50%; bottom:18px; transform:translateX(-50%); width:min(720px,calc(100vw - 32px)); padding:8px; border:1px solid rgba(34,211,238,.2); border-radius:22px; background:rgba(5,13,23,.9); backdrop-filter:blur(20px); box-shadow:0 18px 55px rgba(0,0,0,.5),0 0 30px rgba(34,211,238,.08); display:flex; justify-content:space-around; gap:6px; }
+    .cc-nav-btn { min-height:54px; flex:1; border:1px solid transparent; border-radius:15px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#8294a8; background:transparent; transition:all .22s ease; cursor:pointer; }
+    .cc-nav-btn .cc-nav-icon { font-size:19px; line-height:1; }
+    .cc-nav-btn .cc-nav-label { font-size:9px; letter-spacing:.07em; text-transform:uppercase; font-weight:700; }
     .cc-nav-btn:hover { color:#d8f8ff; background:rgba(34,211,238,.07); border-color:rgba(34,211,238,.13); }
-    .cc-nav-btn.active { color:#b9f5ff; background:linear-gradient(145deg,rgba(8,145,178,.24),rgba(14,116,144,.08)); border-color:rgba(34,211,238,.38); box-shadow:inset 0 0 18px rgba(34,211,238,.07),0 0 18px rgba(34,211,238,.08); }
-    .cc-section { scroll-margin-top:26px; }
+    .cc-nav-btn.active { color:#b9f5ff; background:linear-gradient(145deg,rgba(8,145,178,.25),rgba(14,116,144,.08)); border-color:rgba(34,211,238,.4); box-shadow:inset 0 0 18px rgba(34,211,238,.07),0 0 18px rgba(34,211,238,.08); }
+    .cc-page { display:none; opacity:0; transform:translateY(12px); }
+    .cc-page.active { display:block; animation:ccPageIn .32s cubic-bezier(.2,.75,.25,1) forwards; }
+    @keyframes ccPageIn { to { opacity:1; transform:translateY(0); } }
     .cc-rank-card { background:radial-gradient(circle at 85% 0%,rgba(34,211,238,.12),transparent 38%),linear-gradient(145deg,#101e2c,#09121d); }
-    @media(max-width:767px) {
-      #blueprintForestView { padding:68px 12px 92px; }\n      .cc-shell { padding-left:0; }
-      .cc-sidebar { top:auto; left:10px; right:10px; bottom:10px; transform:none; width:auto; padding:6px; border-radius:18px; flex-direction:row; justify-content:space-around; gap:3px; }
-      .cc-nav-btn { min-height:48px; flex:1; border-radius:12px; }
+    .cc-rank-ladder { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+    .cc-rank-tier { position:relative; overflow:hidden; border:1px solid rgba(148,163,184,.13); background:linear-gradient(145deg,rgba(15,29,43,.92),rgba(7,15,25,.92)); border-radius:18px; padding:13px; }
+    .cc-rank-tier.current { border-color:rgba(34,211,238,.55); box-shadow:0 0 24px rgba(34,211,238,.1),inset 0 0 22px rgba(34,211,238,.05); }
+    .cc-rank-tier.unlocked:not(.current) { border-color:rgba(45,212,191,.28); }
+    .cc-rank-emblem { width:42px;height:42px;display:grid;place-items:center;border-radius:14px;font-size:22px;background:radial-gradient(circle,rgba(34,211,238,.2),rgba(15,23,42,.8));border:1px solid rgba(34,211,238,.22); }
+    .cc-rank-tier.locked .cc-rank-emblem { filter:grayscale(1); opacity:.55; }
+    .cc-rank-tier-name { color:#e2f8ff;font-size:12px;font-weight:800;letter-spacing:.04em; }
+    .cc-rank-tier-req { color:#8fa2b8;font-size:10px;line-height:1.6;margin-top:7px; }
+    .cc-rank-tier-status { font-size:8px;letter-spacing:.12em;font-weight:800;color:#67e8f9; }
+    @media(max-width:560px) {
+      #blueprintForestView { padding:68px 12px 22px; }
+      .cc-shell { padding:0 0 100px; }
+      .cc-sidebar { bottom:10px; width:calc(100vw - 20px); padding:6px; border-radius:18px; gap:2px; }
+      .cc-nav-btn { min-height:48px; border-radius:12px; }
       .cc-nav-btn .cc-nav-icon { font-size:16px; }
       .cc-nav-btn .cc-nav-label { font-size:7px; }
+      .cc-rank-ladder { grid-template-columns:1fr; }
     }
   </style>
 </head>
@@ -2206,6 +2218,7 @@
       };
       setText('leagueLevel', 'LVL ' + level);
       setText('ccCurrentRank',rank.name.toUpperCase());
+      renderRankLadder();
       setText('ccCurrentLevel','LEVEL '+level);
       setText('ccLevelXp',xp+' / 350 XP');
       const levelPct=Math.round(xp/350*100);
@@ -2479,19 +2492,82 @@
     }
 
     const ccNavButtons = Array.from(document.querySelectorAll('.cc-nav-btn'));
-    ccNavButtons.forEach(button => button.addEventListener('click', () => {
-      const target = document.getElementById(button.dataset.ccTarget);
-      if (target) target.scrollIntoView({behavior:'smooth',block:'start'});
-      ccNavButtons.forEach(item => item.classList.toggle('active',item===button));
-      if(button.dataset.ccTarget==='cc-reports') document.getElementById('openStudyReportBtn')?.focus({preventScroll:true});
+    const ccShell = document.querySelector('#blueprintForestView .cc-shell');
+    const ccHeader = ccShell?.firstElementChild;
+    const ccPagesHost = document.createElement('div');
+    ccPagesHost.id = 'ccPagesHost';
+    if (ccHeader && ccHeader.nextSibling) ccHeader.parentNode.insertBefore(ccPagesHost, ccHeader.nextSibling);
+    const ccPageDefinitions = [
+      {id:'overview',label:'Overview',targets:['cc-overview','leagueQuests','leagueSaveJournalBtn']},
+      {id:'ranks',label:'Ranks',targets:['cc-ranks']},
+      {id:'reports',label:'Reports',targets:['cc-reports']},
+      {id:'progression',label:'Progression',targets:['cc-progression']},
+      {id:'medals',label:'Medals',targets:['forestInspector','forestGrid']},
+      {id:'leaderboard',label:'Leaderboard',targets:['cc-leaderboard']}
+    ];
+    const ccPages = {};
+    ccPageDefinitions.forEach((definition,index)=>{
+      const page=document.createElement('section');
+      page.id='cc-page-'+definition.id;
+      page.className='cc-page'+(index===0?' active':'');
+      page.setAttribute('aria-label',definition.label);
+      ccPages[definition.id]=page;
+      ccPagesHost.appendChild(page);
+    });
+    const journalCard=document.getElementById('leagueSaveJournalBtn')?.closest('.rounded-3xl');
+    const questsCard=document.getElementById('leagueQuests')?.closest('.rounded-3xl');
+    const medalHeading=document.getElementById('forestInspector')?.previousElementSibling;
+    const leaderboard=document.getElementById('cc-leaderboard');
+    const overview=document.getElementById('cc-overview');
+    if(leaderboard && overview){ overview.insertAdjacentElement('afterend',leaderboard); }
+    const moveToPage=(element,pageId)=>{if(element&&ccPages[pageId])ccPages[pageId].appendChild(element);};
+    moveToPage(overview,'overview'); moveToPage(questsCard,'overview'); moveToPage(journalCard,'overview');
+    moveToPage(document.getElementById('cc-ranks'),'ranks');
+    moveToPage(document.getElementById('cc-reports'),'reports');
+    moveToPage(document.getElementById('cc-progression'),'progression');
+    moveToPage(medalHeading,'medals'); moveToPage(document.getElementById('forestInspector'),'medals'); moveToPage(document.getElementById('forestGrid'),'medals');
+    moveToPage(leaderboard,'leaderboard');
+    ccNavButtons.forEach(button=>button.addEventListener('click',()=>{
+      const pageId=button.dataset.ccTarget==='cc-overview'?'overview':
+        button.dataset.ccTarget==='cc-ranks'?'ranks':
+        button.dataset.ccTarget==='cc-reports'?'reports':
+        button.dataset.ccTarget==='cc-progression'?'progression':
+        button.dataset.ccTarget==='forestInspector'?'medals':'leaderboard';
+      Object.entries(ccPages).forEach(([id,page])=>page.classList.toggle('active',id===pageId));
+      ccNavButtons.forEach(item=>item.classList.toggle('active',item===button));
+      ccPagesHost.scrollIntoView({behavior:'smooth',block:'start'});
     }));
-    const ccObserver = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-      if(!visible)return;
-      const active=ccNavButtons.find(button=>button.dataset.ccTarget===visible.target.id || ((visible.target.id==='forestGrid'||visible.target.id==='forestInspector')&&button.dataset.ccTarget==='cc-medals'));
-      if(active)ccNavButtons.forEach(button=>button.classList.toggle('active',button===active));
-    },{root:null,rootMargin:'-18% 0px -65% 0px',threshold:[0,.15,.35]});
-    ['cc-overview','cc-ranks','cc-reports','cc-progression','forestInspector','forestGrid','cc-leaderboard'].forEach(id=>{const el=document.getElementById(id);if(el)ccObserver.observe(el);});
+    const rankLadderData=[
+      {name:'Recruit',icon:'◇',hours:0,days:0,targets:0},
+      {name:'Scout',icon:'⌖',hours:8,days:4,targets:1},
+      {name:'Assassin',icon:'⚔',hours:30,days:12,targets:4},
+      {name:'Elite Assassin',icon:'✦',hours:75,days:25,targets:10},
+      {name:'Shadow Hunter',icon:'◈',hours:150,days:45,targets:20},
+      {name:'Master Hunter',icon:'♜',hours:300,days:80,targets:40},
+      {name:'Grandmaster',icon:'♛',hours:500,days:130,targets:70}
+    ];
+    const rankLadderHost=document.createElement('div');
+    rankLadderHost.className='cc-rank-ladder';
+    rankLadderHost.setAttribute('aria-label','Complete rank progression');
+    document.getElementById('cc-ranks')?.appendChild(rankLadderHost);
+    function renderRankLadder(){
+      const daily=state.dailyMinutes||{};
+      const totalMinutes=Object.values(daily).reduce((sum,value)=>sum+(Number(value)||0),0);
+      const studyDays=Object.values(daily).filter(value=>Number(value)>0).length;
+      const targets=Number(state.completedTargetSets)||0;
+      let current=0;
+      rankLadderData.forEach((rank,index)=>{if(totalMinutes/60>=rank.hours&&studyDays>=rank.days&&targets>=rank.targets)current=index;});
+      rankLadderHost.innerHTML='';
+      rankLadderData.forEach((rank,index)=>{
+        const unlocked=index<=current;
+        const card=document.createElement('div');
+        card.className='cc-rank-tier '+(unlocked?'unlocked':'locked')+(index===current?' current':'');
+        const status=index===current?'CURRENT RANK':unlocked?'UNLOCKED':'LOCKED';
+        const req=rank.hours===0?'Starting rank':rank.hours+' study hours · '+rank.days+' study days · '+rank.targets+' target sets';
+        card.innerHTML='<div class="flex items-center justify-between gap-2"><div class="cc-rank-emblem">'+rank.icon+'</div><span class="cc-rank-tier-status">'+status+'</span></div><div class="cc-rank-tier-name mt-3">'+rank.name+'</div><div class="cc-rank-tier-req">'+req+'</div>';
+        rankLadderHost.appendChild(card);
+      });
+    }
     function openForestView() {
       isForestViewOpen = true;
       renderBlueprintForest();

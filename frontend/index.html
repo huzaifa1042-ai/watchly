@@ -311,10 +311,22 @@
     .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
     .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
     .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
-    .leaderboard-podium{min-width:0;min-height:142px;padding:12px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(148,163,184,.18);border-radius:18px;background:linear-gradient(155deg,rgba(15,30,46,.96),rgba(5,12,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-    .leaderboard-podium.rank-1{min-height:166px;border-color:rgba(250,204,21,.55);background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.18),transparent 60%),linear-gradient(155deg,#292719,#0b1420);box-shadow:0 0 24px rgba(250,204,21,.09),inset 0 1px 0 rgba(255,255,255,.08)}
-    .leaderboard-podium.rank-2{border-color:rgba(203,213,225,.38)}.leaderboard-podium.rank-3{border-color:rgba(180,83,9,.42)}
-    .leaderboard-medal{font-size:27px;line-height:1;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+    .leaderboard-podium{position:relative;min-width:0;min-height:154px;padding:14px 7px 13px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(148,163,184,.18);border-radius:20px;background:linear-gradient(155deg,rgba(15,30,46,.97),rgba(5,12,22,.99));box-shadow:inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+    .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--podium-accent),transparent);opacity:.8}
+    .leaderboard-podium.rank-1{min-height:190px;--podium-accent:#facc15;border-color:rgba(250,204,21,.62);background:radial-gradient(ellipse at 50% 0%,rgba(250,204,21,.22),transparent 62%),linear-gradient(155deg,#302a17,#0b1420 76%);box-shadow:0 0 30px rgba(250,204,21,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+    .leaderboard-podium.rank-2{min-height:162px;--podium-accent:#cbd5e1;border-color:rgba(203,213,225,.42);background:radial-gradient(ellipse at 50% 0%,rgba(203,213,225,.12),transparent 62%),linear-gradient(155deg,#1c2938,#09121e)}
+    .leaderboard-podium.rank-3{min-height:148px;--podium-accent:#c08457;border-color:rgba(192,132,87,.48);background:radial-gradient(ellipse at 50% 0%,rgba(192,132,87,.14),transparent 62%),linear-gradient(155deg,#2b201c,#09121e)}
+    .leaderboard-medal{width:48px;height:48px;display:grid;place-items:center;position:relative;margin-bottom:7px;border-radius:50%;font:900 18px 'JetBrains Mono',monospace;color:#111827;background:radial-gradient(circle at 35% 25%,#fff8c7 0%,var(--podium-medal) 48%,#795b16 100%);border:2px solid rgba(255,255,255,.72);box-shadow:0 0 0 4px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.4),0 0 22px var(--podium-glow)}
+    .rank-1 .leaderboard-medal{--podium-medal:#facc15;--podium-glow:rgba(250,204,21,.32);width:56px;height:56px;font-size:21px}
+    .rank-2 .leaderboard-medal{--podium-medal:#cbd5e1;--podium-glow:rgba(203,213,225,.2)}
+    .rank-3 .leaderboard-medal{--podium-medal:#c08457;--podium-glow:rgba(192,132,87,.22)}
+    .leaderboard-crown{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:17px;filter:drop-shadow(0 2px 5px rgba(250,204,21,.5))}
+    .leaderboard-place{font-size:9px;letter-spacing:.16em;font-weight:900;color:var(--podium-accent);text-transform:uppercase}
+    .leaderboard-podium-name{max-width:100%;font-size:11px;font-weight:850;color:#f8fafc;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
+    .leaderboard-score{font:800 19px 'JetBrains Mono',monospace;color:#c9f7ff;margin-top:7px;text-shadow:0 0 16px rgba(34,211,238,.2)}
+    .leaderboard-podium.rank-1 .leaderboard-score{font-size:22px;color:#fff1a8;text-shadow:0 0 18px rgba(250,204,21,.18)}
+    .leaderboard-podium-meta{font-size:9px;color:#b7c7d8;margin-top:4px}
+    .leaderboard-podium-xp{font-size:9px;color:#c4b5fd;margin-top:3px}
     .leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(148,163,184,.12);border-radius:14px;background:linear-gradient(100deg,rgba(15,27,41,.9),rgba(7,14,24,.9))}
     .leaderboard-rank{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(34,211,238,.08);color:#67e8f9;font:700 11px 'JetBrains Mono',monospace}
 
@@ -3315,17 +3327,23 @@
 
     function renderLeaderboardEntries(entries, host) {
       host.innerHTML = ''; if (!entries.length) return;
-      const podium = document.createElement('div'); podium.className = 'grid grid-cols-3 gap-2 items-end mb-3';
-      entries.slice(0,3).forEach((entry,index) => {
-        const card=document.createElement('div'); card.className='leaderboard-podium rank-'+(index+1);
-        const medal=document.createElement('div'); medal.className='leaderboard-medal'; medal.textContent=['🥇','🥈','🥉'][index];
-        const place=document.createElement('div'); place.className='text-[10px] uppercase tracking-widest font-extrabold text-slate-300'; place.textContent=['1ST','2ND','3RD'][index];
-        const name=document.createElement('div'); name.className='text-xs font-extrabold text-white truncate w-full text-center mt-2'; name.textContent=entry.username;
-        const hours=document.createElement('div'); hours.className='text-lg font-mono-tech font-bold text-cyan-200 mt-2'; hours.textContent=Number(entry.hours||0).toFixed(1)+'h';
-        const xp=document.createElement('div'); xp.className='text-[9px] text-violet-200 mt-1'; xp.textContent=Number(entry.xp||0).toLocaleString()+' XP';
-        const sessions=document.createElement('div'); sessions.className='text-[9px] text-slate-500 mt-1'; sessions.textContent=Number(entry.sessions||0)+' sessions';
+      const podium = document.createElement('div');
+      podium.className = 'grid grid-cols-3 gap-2 items-end mb-4';
+      // A classic podium: silver on the left, gold winner raised in the centre, bronze on the right.
+      const podiumOrder = [{ rank: 2, entry: entries[1] }, { rank: 1, entry: entries[0] }, { rank: 3, entry: entries[2] }];
+      podiumOrder.forEach(({ entry, rank }) => {
+        if (!entry) { const spacer=document.createElement('div'); spacer.className='invisible'; podium.appendChild(spacer); return; }
+        const card=document.createElement('div'); card.className='leaderboard-podium rank-'+rank;
+        const medal=document.createElement('div'); medal.className='leaderboard-medal'; medal.textContent=String(rank);
+        if(rank===1){const crown=document.createElement('span');crown.className='leaderboard-crown';crown.textContent='♛';medal.appendChild(crown);}
+        const place=document.createElement('div'); place.className='leaderboard-place'; place.textContent=rank===1?'1ST PLACE':rank===2?'2ND PLACE':'3RD PLACE';
+        const name=document.createElement('div'); name.className='leaderboard-podium-name'; name.textContent=entry.username;
+        const hours=document.createElement('div'); hours.className='leaderboard-score'; hours.textContent=Number(entry.hours||0).toFixed(1)+'h';
+        const xp=document.createElement('div'); xp.className='leaderboard-podium-xp'; xp.textContent=Number(entry.xp||0).toLocaleString()+' XP';
+        const sessions=document.createElement('div'); sessions.className='leaderboard-podium-meta'; sessions.textContent=Number(entry.sessions||0)+' sessions';
         card.append(medal,place,name,hours,xp,sessions); podium.appendChild(card);
-      }); host.appendChild(podium);
+      });
+      host.appendChild(podium);
       if(entries.length>3){const list=document.createElement('div');list.className='space-y-2';entries.slice(3).forEach((entry,offset)=>{
         const row=document.createElement('div');row.className='leaderboard-row';
         const rank=document.createElement('div');rank.className='leaderboard-rank';rank.textContent=String(offset+4).padStart(2,'0');

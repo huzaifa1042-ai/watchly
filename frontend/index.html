@@ -2117,6 +2117,95 @@
       const bar = document.getElementById('leagueXpBar');
       if (bar) bar.style.width = (xp / 500 * 100) + '%';
 
+      const todayBlocks = (state.plantedTrees || []).filter(item => {
+        const date = new Date(item.timestamp);
+        return !isNaN(date) && toDateKey(date) === todayKey;
+      }).length;
+      const questHost = document.getElementById('leagueQuests');
+      if (questHost) {
+        const quests = [
+          { title: 'Focus for 2 hours', current: Math.min(todayMinutes, 120), goal: 120, unit: 'min' },
+          { title: 'Complete one focus block', current: Math.min(todayBlocks, 1), goal: 1, unit: 'block' },
+          { title: 'Build a 3-day study streak', current: Math.min(streak, 3), goal: 3, unit: 'days' }
+        ];
+        questHost.innerHTML = '';
+        quests.forEach(quest => {
+          const done = quest.current >= quest.goal;
+          const wrap = document.createElement('div');
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between gap-2 text-[11px] mb-1.5';
+          const title = document.createElement('span');
+          title.className = 'text-slate-200';
+          title.textContent = (done ? '✓ ' : '') + quest.title;
+          const value = document.createElement('span');
+          value.className = 'font-mono-tech text-slate-400';
+          value.textContent = quest.current + ' / ' + quest.goal + ' ' + quest.unit;
+          top.append(title, value);
+          const track = document.createElement('div');
+          track.className = 'h-1.5 rounded-full bg-slate-800 overflow-hidden';
+          const fill = document.createElement('div');
+          fill.className = 'h-full rounded-full ' + (done ? 'bg-emerald-400' : 'bg-cyan-400');
+          fill.style.width = (quest.current / quest.goal * 100) + '%';
+          track.appendChild(fill);
+          wrap.append(top, track);
+          questHost.appendChild(wrap);
+        });
+      }
+
+      const totalBlocks = (state.plantedTrees || []).length;
+      const medalData = [
+        { name: 'First Hour', detail: 'Study for 1 hour', unlocked: totalMinutes >= 60, mark: 'Ⅰ' },
+        { name: 'Ten Hours', detail: 'Reach 10 study hours', unlocked: totalMinutes >= 600, mark: 'Ⅱ' },
+        { name: 'Half Century', detail: 'Reach 50 study hours', unlocked: totalMinutes >= 3000, mark: 'Ⅲ' },
+        { name: 'Consistent', detail: 'Build a 3-day streak', unlocked: streak >= 3, mark: '✦' },
+        { name: 'Iron Focus', detail: 'Complete 25 focus blocks', unlocked: totalBlocks >= 25, mark: '◆' },
+        { name: 'Unbreakable', detail: 'Build a 7-day streak', unlocked: streak >= 7, mark: '★' }
+      ];
+      const medalHost = document.getElementById('leagueMedals');
+      const unlockedCount = medalData.filter(m => m.unlocked).length;
+      setText('leagueMedalCount', unlockedCount + ' / ' + medalData.length + ' unlocked');
+      if (medalHost) {
+        medalHost.innerHTML = '';
+        medalData.forEach(medal => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border p-2.5 ' + (medal.unlocked ? 'bg-amber-300/[0.08] border-amber-200/25' : 'bg-white/[0.025] border-white/[0.06] opacity-55');
+          const mark = document.createElement('div');
+          mark.className = 'text-lg text-amber-200 mb-1';
+          mark.textContent = medal.mark;
+          const name = document.createElement('div');
+          name.className = 'text-[10px] font-bold text-slate-100';
+          name.textContent = medal.name;
+          const detail = document.createElement('div');
+          detail.className = 'text-[9px] text-slate-500 mt-0.5';
+          detail.textContent = medal.detail;
+          card.append(mark, name, detail);
+          medalHost.appendChild(card);
+        });
+      }
+
+      const journalHost = document.getElementById('leagueJournalEntries');
+      if (journalHost) {
+        journalHost.innerHTML = '';
+        (state.journalEntries || []).slice(0, 8).forEach(entry => {
+          const item = document.createElement('div');
+          item.className = 'rounded-xl bg-white/[0.035] border border-white/[0.06] px-3 py-2';
+          const note = document.createElement('p');
+          note.className = 'text-[11px] text-slate-200 whitespace-pre-wrap';
+          note.textContent = entry.note || '';
+          const stamp = document.createElement('div');
+          stamp.className = 'text-[9px] text-slate-500 mt-1';
+          stamp.textContent = entry.date || '';
+          item.append(note, stamp);
+          journalHost.appendChild(item);
+        });
+        if (!(state.journalEntries || []).length) {
+          const empty = document.createElement('p');
+          empty.className = 'text-[10px] text-slate-500';
+          empty.textContent = 'Your private study notes will appear here.';
+          journalHost.appendChild(empty);
+        }
+      }
+
       const rows = document.getElementById('leagueLeaderboardRows');
       const status = document.getElementById('leagueLeaderboardStatus');
       if (!rows || !status) return;
@@ -2804,6 +2893,17 @@
       cloudUser = null;
       updateAccountModalState();
       accountStatusMsg.textContent = 'Signed out. This device’s local study data is unchanged.';
+    });
+    document.getElementById('leagueSaveJournalBtn')?.addEventListener('click', () => {
+      const input = document.getElementById('leagueJournalInput');
+      const note = (input?.value || '').trim();
+      if (!note) return;
+      state.journalEntries = Array.isArray(state.journalEntries) ? state.journalEntries : [];
+      state.journalEntries.unshift({ note, date: new Date().toLocaleString() });
+      state.journalEntries = state.journalEntries.slice(0, 50);
+      saveState();
+      input.value = '';
+      renderLeagueOverview();
     });
     document.getElementById('leagueOpenLeaderboardBtn')?.addEventListener('click', () => {
       leaderboardModal.classList.remove('hidden');

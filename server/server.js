@@ -135,24 +135,33 @@ app.get('/api/leaderboard', (_req, res) => {
   res.json({ entries: rows.map(row => ({ username: row.username, hours: Number((row.minutes / 60).toFixed(1)) })) });
 });
 
-app.post('/api/ai/medical-search', requireAuth, async (req, res) => {
+const medicalSearchLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
-  if (query.length < 3 || query.length > 500) return res.status(400).json({ error: 'Question must be 3–500 characters.' });
-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Medical search is not configured on this server.' });
+  if (query.length < 2 || query.length > 500) return res.status(400).json({ error: 'Search must be 2–500 characters.' });
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Live search is not configured yet. Add GEMINI_API_KEY to the Watchly server environment.' });
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   try {
+    const prompt = `You are the concise study assistant inside Watchly, used mainly by an MBBS student. Answer the user's actual query, not just medical terms. If it is medical, explain accurately in simple student-friendly English and include a short everyday Urdu meaning only when it helps explain a term. If it is not medical, answer it directly and briefly. Do not pretend to have searched the web or provide fabricated citations. If the question needs current facts, clearly say that live web verification is not available. If uncertain, say so. Return ONLY valid JSON with keys: concise (1-3 short sentences), flow (array of 2-5 short steps; use a simple logical sequence, or an empty array if steps do not fit), takeaway (one short useful point). Query: ${query}`;
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `Answer this medical study question concisely for an MBBS student. State uncertainty and do not invent references.\n\n${query}` }] }] })
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
     });
     const data = await response.json();
-    if (!response.ok) return res.status(502).json({ error: data.error?.message || 'Medical search provider returned an error.' });
-    const answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('\n').trim();
-    if (!answer) return res.status(502).json({ error: 'No answer was returned by the medical search provider.' });
-    res.json({ answer, model });
+    if (!response.ok) return res.status(502).json({ error: data.error?.message || 'Search provider returned an error.' });
+    const raw = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
+    if (!raw) return res.status(502).json({ error: 'No answer was returned. Please try a different query.' });
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return res.status(502).json({ error: 'The answer could not be formatted. Please try again.' }); }
+    res.json({
+      concise: String(parsed.concise || '').slice(0, 1800),
+      flow: Array.isArray(parsed.flow) ? parsed.flow.slice(0, 5).map(step => String(step).slice(0, 120)) : [],
+      takeaway: String(parsed.takeaway || '').slice(0, 400),
+      model
+    });
   } catch {
-    res.status(502).json({ error: 'Could not reach the medical search provider.' });
+    res.status(502).json({ error: 'Could not reach the search provider. Please try again.' });
   }
 });
 

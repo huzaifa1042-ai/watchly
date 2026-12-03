@@ -3147,59 +3147,55 @@
       const q = (queryText || '').trim();
       if (!q) return;
       searchSuggestionsDropdown.classList.add('hidden');
+      clearSearchBtn.classList.remove('hidden');
+      answerSourceBadge.textContent = 'WATCHLY AI · CONCISE ANSWER';
+      answerTermTitle.textContent = q;
+      answerConciseText.textContent = 'Searching and preparing a short answer…';
+      answerFlowSteps.innerHTML = '';
+      answerKeyTakeaway.textContent = '';
+      searchAnswerPanel.classList.remove('hidden');
 
       const exactOrPartial = MEDICAL_KNOWLEDGE.find(m => m.term.toLowerCase() === q.toLowerCase())
         || MEDICAL_KNOWLEDGE.find(m => m.term.toLowerCase().includes(q.toLowerCase()));
 
-      if (exactOrPartial && !state.geminiApiKey) {
-        displaySearchResult(exactOrPartial, 'Local Medical & Flow Index');
-        return;
-      }
-
-      if (state.geminiApiKey) {
+      // Use the configured Watchly server for open-ended questions. The API key
+      // stays on the server and is never exposed in the browser.
+      if (cloudApiBase) {
         try {
-          answerSourceBadge.textContent = 'GEMINI AI · CONCISE FLOW';
-          answerTermTitle.textContent = q;
-          answerConciseText.textContent = 'Synthesizing concise explanation & schematic flow...';
-          answerFlowSteps.innerHTML = '';
-          answerKeyTakeaway.textContent = '';
-          searchAnswerPanel.classList.remove('hidden');
-
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
-          const payload = {
-            contents: [{
-              parts: [{
-                text: `Answer concisely for a medical student studying "${q}". Reply strictly in JSON with keys: "concise" (1-2 short clear sentences), "flow" (array of 3-5 short step labels showing mechanism/process flow), and "takeaway" (one crisp exam/practical pearl).`
-              }]
-            }],
-            generationConfig: { responseMimeType: 'application/json' }
-          };
-
-          const res = await fetch(url, {
+          const response = await fetch(`${cloudApiBase}/api/ai/medical-search`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ query: q })
           });
-          const data = await res.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawText) {
-            const parsed = JSON.parse(rawText);
-            displaySearchResult({
-              term: q,
-              category: 'Gemini Concise Schematic',
-              concise: parsed.concise || '',
-              flow: Array.isArray(parsed.flow) ? parsed.flow : [q, 'Mechanism', 'Outcome'],
-              takeaway: parsed.takeaway || ''
-            }, 'Gemini Live');
-            return;
-          }
-        } catch (err) {
-          // Graceful fallback to local schematic generator
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || `Search failed (${response.status}).`);
+          displaySearchResult({
+            term: q,
+            category: 'Concise AI Explanation',
+            concise: data.concise || 'No concise answer was returned.',
+            flow: Array.isArray(data.flow) ? data.flow : [],
+            takeaway: data.takeaway || ''
+          }, 'Watchly AI');
+          return;
+        } catch (error) {
+          answerSourceBadge.textContent = 'SEARCH UNAVAILABLE';
+          answerConciseText.textContent = error.message || 'Could not reach Watchly search. Please try again.';
+          answerFlowSteps.innerHTML = '';
+          answerKeyTakeaway.textContent = 'Check the Watchly server connection and its GEMINI_API_KEY setting.';
+          return;
         }
       }
 
-      const fallback = exactOrPartial || buildFallbackSchematicEntry(q);
-      displaySearchResult(fallback, 'Offline Medical & Flow Engine');
+      // Keep built-in high-yield entries useful even when live search is not configured.
+      if (exactOrPartial) {
+        displaySearchResult(exactOrPartial, 'Built-in Medical Index');
+        return;
+      }
+
+      answerSourceBadge.textContent = 'LIVE SEARCH NOT CONNECTED';
+      answerConciseText.textContent = 'This search is not in Watchly’s built-in study index yet. Connect the Watchly AI search service to get answers for new questions.';
+      answerFlowSteps.innerHTML = '';
+      answerKeyTakeaway.textContent = 'The live search service needs a deployed Watchly backend with GEMINI_API_KEY configured. No made-up answer has been shown.';
     }
 
     function displaySearchResult(entry, sourceLabel) {
@@ -3211,7 +3207,12 @@
       (entry.flow || []).forEach((step, idx) => {
         const node = document.createElement('div');
         node.className = 'px-2.5 py-1.5 rounded-xl bg-[#0c1d2c] border border-cyan-500/30 text-[11px] font-medium text-cyan-100 flex items-center gap-1.5';
-        node.innerHTML = `<span class="font-mono-tech text-[10px] text-cyan-400">${idx + 1}.</span><span>${step}</span>`;
+        const number = document.createElement('span');
+        number.className = 'font-mono-tech text-[10px] text-cyan-400';
+        number.textContent = (idx + 1) + '.';
+        const label = document.createElement('span');
+        label.textContent = step;
+        node.append(number, label);
         answerFlowSteps.appendChild(node);
 
         if (idx < entry.flow.length - 1) {

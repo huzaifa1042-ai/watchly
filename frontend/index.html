@@ -2906,7 +2906,16 @@
         const customRow = document.createElement('button');
         customRow.type = 'button';
         customRow.className = 'w-full px-3.5 py-2.5 text-left text-xs text-cyan-200 hover:bg-cyan-500/10 flex items-center justify-between';
-        customRow.innerHTML = `<span>Search concept: <strong class="text-white">"${query}"</strong></span><span class="font-mono-tech text-[10px] text-cyan-400">ENTER ↵</span>`;
+        const label = document.createElement('span');
+        label.textContent = 'Search concept: ';
+        const term = document.createElement('strong');
+        term.className = 'text-white';
+        term.textContent = '"' + query + '"';
+        label.appendChild(term);
+        const hint = document.createElement('span');
+        hint.className = 'font-mono-tech text-[10px] text-cyan-400';
+        hint.textContent = 'ENTER ↵';
+        customRow.append(label, hint);
         customRow.addEventListener('click', () => executeSearch(query));
         searchSuggestionsList.appendChild(customRow);
       } else {

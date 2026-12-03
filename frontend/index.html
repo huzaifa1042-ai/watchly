@@ -311,43 +311,32 @@
     .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
     .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
     .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
-    .leaderboard-podium{position:relative;min-width:0;min-height:150px;padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(34,211,238,.2);border-radius:17px;background:linear-gradient(155deg,rgba(10,25,39,.96),rgba(4,12,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.045);overflow:hidden}
-    .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--podium-accent),transparent);opacity:.9}
-    .leaderboard-podium.rank-1{min-height:170px;--podium-accent:#22d3ee;border-color:rgba(34,211,238,.55);background:radial-gradient(ellipse at 50% 0%,rgba(34,211,238,.17),transparent 68%),linear-gradient(155deg,#0c2635,#07121e 72%);box-shadow:0 0 24px rgba(34,211,238,.12),inset 0 0 22px rgba(34,211,238,.035)}
-    .leaderboard-podium.rank-2{min-height:158px;--podium-accent:#a5b4fc;border-color:rgba(165,180,252,.3);background:radial-gradient(ellipse at 50% 0%,rgba(129,140,248,.11),transparent 68%),linear-gradient(155deg,#111d35,#07121e)}
-    .leaderboard-podium.rank-3{min-height:150px;--podium-accent:#c084fc;border-color:rgba(192,132,252,.28);background:radial-gradient(ellipse at 50% 0%,rgba(192,132,252,.1),transparent 68%),linear-gradient(155deg,#211832,#07121e)}
-    .leaderboard-medal{width:36px;height:36px;display:grid;place-items:center;position:relative;margin-bottom:9px;border-radius:50%;font:700 14px 'JetBrains Mono',monospace;color:#07121e;background:#a5b4fc;border:1px solid rgba(255,255,255,.35);box-shadow:0 0 14px rgba(165,180,252,.24)}
-    .rank-2 .leaderboard-medal{background:#a5b4fc;color:#10162b;box-shadow:0 0 14px rgba(165,180,252,.24)}
-    .rank-3 .leaderboard-medal{background:#c084fc;color:#1b1029;box-shadow:0 0 14px rgba(192,132,252,.22)}
-    .leaderboard-winner-mark{font:900 30px 'JetBrains Mono',monospace;letter-spacing:-.12em;line-height:1;color:#67e8f9;text-shadow:0 0 7px rgba(34,211,238,.85),0 0 22px rgba(34,211,238,.45);margin-bottom:12px;padding-right:.12em}
-    .leaderboard-place{font-size:8px;letter-spacing:.16em;font-weight:800;color:var(--podium-accent);text-transform:uppercase}
-    .leaderboard-podium-name{max-width:100%;font-size:11px;font-weight:750;color:#edfaff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
-    .leaderboard-score{font:750 18px 'JetBrains Mono',monospace;color:#a5f3fc;margin-top:6px;text-shadow:0 0 12px rgba(34,211,238,.24)}
-    .leaderboard-podium.rank-1 .leaderboard-score{font-size:20px;color:#a5f3fc}
-    .leaderboard-podium-meta{font-size:9px;color:#9aafc2;margin-top:5px}
-    .leaderboard-podium-xp{font-size:9px;color:#c4b5fd;margin-top:3px}
-    .search-suggestion-active{background:rgba(34,211,238,.13);box-shadow:inset 2px 0 #22d3ee}
-    #searchSuggestionsDropdown{border-color:rgba(34,211,238,.22);box-shadow:0 18px 48px rgba(0,0,0,.65),0 0 22px rgba(34,211,238,.07)}
-    #searchSuggestionsList button{min-height:43px}
-    #searchSuggestionsList button:hover{background:rgba(34,211,238,.09)}
-    
-    .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--podium-accent);opacity:.72}
-    .leaderboard-podium.rank-1{min-height:166px;--podium-accent:#c9a85b;border-color:rgba(201,168,91,.28);background:linear-gradient(180deg,rgba(201,168,91,.075),rgba(12,22,34,.9) 58%)}
-    .leaderboard-podium.rank-2{min-height:154px;--podium-accent:#aebbc9;border-color:rgba(174,187,201,.2);background:linear-gradient(180deg,rgba(174,187,201,.055),rgba(12,22,34,.9) 58%)}
-    .leaderboard-podium.rank-3{min-height:146px;--podium-accent:#b88768;border-color:rgba(184,135,104,.22);background:linear-gradient(180deg,rgba(184,135,104,.06),rgba(12,22,34,.9) 58%)}
-    .leaderboard-medal{width:36px;height:36px;display:grid;place-items:center;position:relative;margin-bottom:9px;border-radius:50%;font:700 14px 'JetBrains Mono',monospace;color:#101820;background:#d8dde3;border:1px solid rgba(255,255,255,.24)}
-    .rank-1 .leaderboard-medal{--podium-medal:#d7b765;background:#d7b765;color:#241d0c}
-    .rank-2 .leaderboard-medal{--podium-medal:#c3ccd5;background:#c3ccd5;color:#202a34}
-    .rank-3 .leaderboard-medal{--podium-medal:#bd8c6d;background:#bd8c6d;color:#2b1c14}
-    .leaderboard-crown{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font-size:12px;color:#d7b765}
-    .leaderboard-place{font-size:8px;letter-spacing:.14em;font-weight:700;color:var(--podium-accent);text-transform:uppercase}
-    .leaderboard-podium-name{max-width:100%;font-size:11px;font-weight:700;color:#e8edf3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
-    .leaderboard-score{font:700 18px 'JetBrains Mono',monospace;color:#d8e7ec;margin-top:6px}
-    .leaderboard-podium.rank-1 .leaderboard-score{font-size:19px;color:#e8d39a}
-    .leaderboard-podium-meta{font-size:9px;color:#8998a8;margin-top:5px}
-    .leaderboard-podium-xp{font-size:9px;color:#a9a0c5;margin-top:3px}
-        .leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(148,163,184,.12);border-radius:14px;background:linear-gradient(100deg,rgba(15,27,41,.9),rgba(7,14,24,.9))}
-    .leaderboard-rank{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(34,211,238,.08);color:#67e8f9;font:700 11px 'JetBrains Mono',monospace}
+    /* GLOBAL ORDER — military-inspired competitive podium */
+    #cc-leaderboard{position:relative;isolation:isolate;overflow:hidden;background-image:radial-gradient(ellipse at 82% 18%,rgba(34,211,238,.10),transparent 38%),linear-gradient(110deg,rgba(5,13,23,.98) 0%,rgba(7,17,29,.96) 58%,rgba(7,17,29,.82) 100%);border-color:rgba(91,190,220,.22)}
+    #cc-leaderboard:before{content:"";position:absolute;z-index:-1;right:1.5%;top:2%;width:min(310px,46%);height:96%;background:url("./assets/watchly-soldier.svg") no-repeat center right/contain;opacity:.20;mix-blend-mode:screen;pointer-events:none;filter:drop-shadow(0 0 22px rgba(74,190,225,.14))}
+    #cc-leaderboard:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(5,13,23,.98) 0%,rgba(5,13,23,.82) 46%,rgba(5,13,23,.30) 100%);pointer-events:none}
+    #cc-leaderboard>*{position:relative;z-index:1}
+    .leaderboard-podium{position:relative;isolation:isolate;min-width:0;min-height:190px;padding:18px 10px 15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;border:1px solid rgba(148,163,184,.20);border-radius:20px;background:linear-gradient(155deg,rgba(13,27,42,.97),rgba(5,12,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.22);overflow:hidden;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+    .leaderboard-podium:hover{transform:translateY(-5px);box-shadow:0 18px 38px rgba(0,0,0,.34),0 0 26px color-mix(in srgb,var(--podium-accent) 18%,transparent)}
+    .leaderboard-podium:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--podium-accent),transparent);opacity:.95}
+    .leaderboard-podium:after{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--podium-accent) 18%,transparent),transparent 66%);pointer-events:none}
+    .leaderboard-podium.rank-1{min-height:226px;--podium-accent:#f5cf72;border-color:rgba(245,207,114,.52);background:linear-gradient(160deg,rgba(57,43,19,.94),rgba(12,19,27,.98) 72%);box-shadow:0 0 34px rgba(245,190,75,.13),inset 0 1px 0 rgba(255,244,205,.17)}
+    .leaderboard-podium.rank-2{min-height:202px;--podium-accent:#c8d8e8;border-color:rgba(200,216,232,.34);background:linear-gradient(160deg,rgba(31,46,61,.96),rgba(8,16,27,.98) 72%)}
+    .leaderboard-podium.rank-3{min-height:188px;--podium-accent:#d89b73;border-color:rgba(216,155,115,.34);background:linear-gradient(160deg,rgba(53,33,25,.95),rgba(12,17,25,.98) 72%)}
+    .leaderboard-crown{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:19px;line-height:1;color:#ffe6a2;text-shadow:0 0 10px rgba(245,207,114,.65)}
+    .leaderboard-medal{width:62px;height:70px;display:grid;place-items:center;position:relative;margin:10px 0 12px;clip-path:polygon(50% 0,94% 18%,88% 75%,50% 100%,12% 75%,6% 18%);font:900 20px 'JetBrains Mono',monospace;letter-spacing:-.08em;color:#15202b;background:linear-gradient(145deg,#f9e5a5,#c18d32 55%,#ffe9a9);filter:drop-shadow(0 5px 12px rgba(0,0,0,.35));text-shadow:0 1px rgba(255,255,255,.45)}
+    .rank-2 .leaderboard-medal{background:linear-gradient(145deg,#f4f8fc,#91a7bb 58%,#e6edf4);color:#1c2a37}
+    .rank-3 .leaderboard-medal{background:linear-gradient(145deg,#f0c3a0,#a9633f 58%,#e7b28d);color:#321c12}
+    .leaderboard-place{font-size:9px;letter-spacing:.20em;font-weight:900;color:var(--podium-accent);text-transform:uppercase}
+    .leaderboard-podium-name{max-width:100%;font-size:12px;font-weight:850;color:#f2f8fc;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:9px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+    .leaderboard-score{font:850 21px 'JetBrains Mono',monospace;color:var(--podium-accent);margin-top:8px;text-shadow:0 0 16px color-mix(in srgb,var(--podium-accent) 24%,transparent)}
+    .leaderboard-podium.rank-1 .leaderboard-score{font-size:25px;color:#ffe6a2}
+    .leaderboard-podium-meta{font-size:9px;color:#a6b6c5;margin-top:6px}
+    .leaderboard-podium-xp{font-size:9px;color:#c3c9ec;margin-top:4px}
+    .leaderboard-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid rgba(148,163,184,.13);border-radius:15px;background:linear-gradient(100deg,rgba(17,31,46,.94),rgba(7,15,25,.94));transition:border-color .2s ease,transform .2s ease}
+    .leaderboard-row:hover{transform:translateX(3px);border-color:rgba(103,232,249,.30)}
+    .leaderboard-rank{width:36px;height:40px;flex:none;display:grid;place-items:center;clip-path:polygon(50% 0,94% 18%,88% 75%,50% 100%,12% 75%,6% 18%);background:linear-gradient(145deg,rgba(34,211,238,.22),rgba(34,211,238,.06));color:#9deefa;font:850 11px 'JetBrains Mono',monospace}
+    @media(max-width:560px){#cc-leaderboard:before{right:-8%;width:58%;opacity:.14}.leaderboard-podium{min-height:160px;padding:14px 5px 12px;border-radius:16px}.leaderboard-podium.rank-1{min-height:190px}.leaderboard-podium.rank-2{min-height:174px}.leaderboard-podium.rank-3{min-height:164px}.leaderboard-medal{width:49px;height:56px;font-size:16px}.leaderboard-podium-name{font-size:10px}.leaderboard-score{font-size:17px}.leaderboard-podium.rank-1 .leaderboard-score{font-size:20px}}
 
     @media(max-width:560px) {
       #blueprintForestView { padding:68px 12px 22px; }
@@ -3345,36 +3334,112 @@
     }
 
     function renderLeaderboardEntries(entries, host) {
-      host.innerHTML = ''; if (!entries.length) return;
+      host.innerHTML = '';
+      if (!Array.isArray(entries) || !entries.length) return;
+
       const podium = document.createElement('div');
       podium.className = 'grid grid-cols-3 gap-2 items-end mb-4';
-      // A classic podium: silver on the left, gold winner raised in the centre, bronze on the right.
-      const podiumOrder = [{ rank: 2, entry: entries[1] }, { rank: 1, entry: entries[0] }, { rank: 3, entry: entries[2] }];
+      podium.setAttribute('aria-label', 'Top three global study rankings');
+      const podiumOrder = [
+        { rank: 2, entry: entries[1] },
+        { rank: 1, entry: entries[0] },
+        { rank: 3, entry: entries[2] }
+      ];
+
       podiumOrder.forEach(({ entry, rank }) => {
-        if (!entry) { const spacer=document.createElement('div'); spacer.className='invisible'; podium.appendChild(spacer); return; }
-        const card=document.createElement('div'); card.className='leaderboard-podium rank-'+rank;
-        let medal;
-        if(rank===1){medal=document.createElement('div');medal.className='leaderboard-winner-mark';medal.textContent='01';}
-        else {medal=document.createElement('div');medal.className='leaderboard-medal';medal.textContent=String(rank);}
-        const place=document.createElement('div'); place.className='leaderboard-place'; place.textContent=rank===1?'1ST PLACE':rank===2?'2ND PLACE':'3RD PLACE';
-        const name=document.createElement('div'); name.className='leaderboard-podium-name'; name.textContent=entry.username;
-        const hours=document.createElement('div'); hours.className='leaderboard-score'; hours.textContent=Number(entry.hours||0).toFixed(1)+'h';
-        const xp=document.createElement('div'); xp.className='leaderboard-podium-xp'; xp.textContent=Number(entry.xp||0).toLocaleString()+' XP';
-        const sessions=document.createElement('div'); sessions.className='leaderboard-podium-meta'; sessions.textContent=Number(entry.sessions||0)+' sessions';
-        card.append(medal,place,name,hours,xp,sessions); podium.appendChild(card);
+        if (!entry) {
+          const spacer = document.createElement('div');
+          spacer.className = 'invisible';
+          spacer.setAttribute('aria-hidden', 'true');
+          podium.appendChild(spacer);
+          return;
+        }
+
+        const card = document.createElement('article');
+        card.className = 'leaderboard-podium rank-' + rank;
+        card.setAttribute('aria-label', 'Rank ' + rank + ': ' + entry.username);
+
+        if (rank === 1) {
+          const crown = document.createElement('div');
+          crown.className = 'leaderboard-crown';
+          crown.textContent = '♛';
+          crown.setAttribute('aria-hidden', 'true');
+          card.appendChild(crown);
+        }
+
+        const medal = document.createElement('div');
+        medal.className = 'leaderboard-medal';
+        medal.textContent = String(rank).padStart(2, '0');
+        medal.setAttribute('aria-hidden', 'true');
+
+        const place = document.createElement('div');
+        place.className = 'leaderboard-place';
+        place.textContent = rank === 1 ? 'CHAMPION' : rank === 2 ? 'ELITE · II' : 'ELITE · III';
+
+        const name = document.createElement('div');
+        name.className = 'leaderboard-podium-name';
+        name.textContent = entry.username;
+
+        const hours = document.createElement('div');
+        hours.className = 'leaderboard-score';
+        hours.textContent = Number(entry.hours || 0).toFixed(1) + 'h';
+
+        const xp = document.createElement('div');
+        xp.className = 'leaderboard-podium-xp';
+        xp.textContent = Number(entry.xp || 0).toLocaleString() + ' XP';
+
+        const sessions = document.createElement('div');
+        sessions.className = 'leaderboard-podium-meta';
+        sessions.textContent = Number(entry.sessions || 0) + ' sessions';
+
+        card.append(medal, place, name, hours, xp, sessions);
+        podium.appendChild(card);
       });
       host.appendChild(podium);
-      if(entries.length>3){const list=document.createElement('div');list.className='space-y-2';entries.slice(3).forEach((entry,offset)=>{
-        const row=document.createElement('div');row.className='leaderboard-row';
-        const rank=document.createElement('div');rank.className='leaderboard-rank';rank.textContent=String(offset+4).padStart(2,'0');
-        const identity=document.createElement('div');identity.className='min-w-0 flex-1';
-        const name=document.createElement('div');name.className='text-xs font-bold text-slate-100 truncate';name.textContent=entry.username;
-        const meta=document.createElement('div');meta.className='text-[9px] text-slate-500 mt-1';meta.textContent=Number(entry.sessions||0)+' completed sessions';identity.append(name,meta);
-        const scores=document.createElement('div');scores.className='text-right shrink-0';
-        const hours=document.createElement('div');hours.className='text-sm font-mono-tech font-bold text-cyan-200';hours.textContent=Number(entry.hours||0).toFixed(1)+' h';
-        const xp=document.createElement('div');xp.className='text-[9px] font-mono-tech text-violet-300 mt-0.5';xp.textContent=Number(entry.xp||0).toLocaleString()+' XP';
-        scores.append(hours,xp);row.append(rank,identity,scores);list.appendChild(row);
-      });host.appendChild(list);}
+
+      if (entries.length > 3) {
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+        list.setAttribute('aria-label', 'Other ranked study accounts');
+        entries.slice(3).forEach((entry, offset) => {
+          const position = offset + 4;
+          const row = document.createElement('div');
+          row.className = 'leaderboard-row';
+
+          const rank = document.createElement('div');
+          rank.className = 'leaderboard-rank';
+          rank.textContent = String(position).padStart(2, '0');
+          rank.setAttribute('aria-label', 'Rank ' + position);
+
+          const identity = document.createElement('div');
+          identity.className = 'min-w-0 flex-1';
+
+          const name = document.createElement('div');
+          name.className = 'text-xs font-bold text-slate-100 truncate';
+          name.textContent = entry.username;
+
+          const meta = document.createElement('div');
+          meta.className = 'text-[9px] text-slate-500 mt-1';
+          meta.textContent = Number(entry.sessions || 0) + ' completed sessions';
+          identity.append(name, meta);
+
+          const scores = document.createElement('div');
+          scores.className = 'text-right shrink-0';
+
+          const hours = document.createElement('div');
+          hours.className = 'text-sm font-mono-tech font-bold text-cyan-200';
+          hours.textContent = Number(entry.hours || 0).toFixed(1) + ' h';
+
+          const xp = document.createElement('div');
+          xp.className = 'text-[9px] font-mono-tech text-violet-300 mt-0.5';
+          xp.textContent = Number(entry.xp || 0).toLocaleString() + ' XP';
+
+          scores.append(hours, xp);
+          row.append(rank, identity, scores);
+          list.appendChild(row);
+        });
+        host.appendChild(list);
+      }
     }
     async function loadGlobalLeaderboard(){
       leaderboardRows.innerHTML='';leaderboardStatus.textContent='Loading global standings…';

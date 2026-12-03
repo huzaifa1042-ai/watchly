@@ -78,7 +78,7 @@ function validPassword(value) {
 }
 function totalMinutesFromState(state) {
   const map = state && state.dailyMinutes && typeof state.dailyMinutes === 'object' ? state.dailyMinutes : {};
-  return Object.values(map).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
+  return Object.values(map).reduce((sum, value) => { const minutes = Number(value); return sum + (Number.isFinite(minutes) ? Math.max(0, minutes) : 0); }, 0);
 }
 
 app.get('/api/health', async (_req, res) => {
@@ -163,7 +163,108 @@ app.get('/api/leaderboard', async (_req, res) => {
   try {
     const result = await pool.query(`
       SELECT users.username, user_data.study_minutes AS minutes,
-             COALESCE((user_data.state_json->>'studyXp')::numeric, 0) AS xp,
+             CASE WHEN user_data.state_json->>'studyXp' ~ '^[0-9]+([.][0-9]+)?
+             CASE WHEN jsonb_typeof(user_data.state_json->'sessionHistory') = 'array' THEN jsonb_array_length(user_data.state_json->'sessionHistory') ELSE 0 END AS sessions
+      FROM user_data JOIN users ON users.id = user_data.user_id
+      WHERE user_data.study_minutes > 0
+      ORDER BY user_data.study_minutes DESC, users.username ASC
+      LIMIT 25
+    `);
+    res.json({ entries: result.rows.map(row => ({ username: row.username, hours: Number((Number(row.minutes) / 60).toFixed(1)), xp: Math.max(0, Math.floor(Number(row.xp) || 0)), sessions: Math.max(0, Number(row.sessions) || 0) })) });
+  } catch (error) {
+    console.error('Leaderboard failed:', error.message);
+    res.status(500).json({ error: 'Could not load the leaderboard.' });
+  }
+});
+
+const medicalSearchLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const suggestionLimiter = rateLimit({ windowMs: 60 * 1000, limit: 45, standardHeaders: true, legacyHeaders: false });
+
+app.get('/api/ai/suggestions', suggestionLimiter, async (req, res) => {
+  const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+  if (query.length < 2) return res.json({ suggestions: [] });
+  try {
+    const url = new URL('https://suggestqueries.google.com/complete/search');
+    url.searchParams.set('client', 'firefox');
+    url.searchParams.set('q', query);
+    const response = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(4000) });
+    if (!response.ok) return res.json({ suggestions: [] });
+    const payload = await response.json();
+    const suggestions = Array.isArray(payload?.[1])
+      ? [...new Set(payload[1].filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean))].slice(0, 7)
+      : [];
+    return res.json({ suggestions });
+  } catch {
+    return res.json({ suggestions: [] });
+  }
+});
+
+app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
+  const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+  if (query.length < 2 || query.length > 500) return res.status(400).json({ error: 'Search must be 2–500 characters.' });
+  if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: 'Medical AI is not configured yet. Add GROQ_API_KEY to the Watchly server environment.' });
+
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  try {
+    const systemPrompt = `You are Watchly AI, a concise MBBS study assistant. Answer only what the user asked, in the fewest words that remain clear and accurate. Use simple, natural student-friendly English and a clean, attractive structure. No greetings, introductions, filler, repetition, long paragraphs, or unnecessary background. For a medical term, give a very short meaning; add an everyday Urdu equivalent in brackets when useful. For mechanisms, show only 2-3 essential steps. For comparisons, use a tiny contrast. Use a flow only when it genuinely improves understanding; otherwise return an empty flow. Keep exam pearls only when useful. Preserve essential clinical warnings and uncertainty; never sacrifice safety or accuracy for brevity. Do not invent facts or references, and never claim to have searched the web. If current verification is needed, say briefly that live web verification is unavailable. Return ONLY valid JSON with exactly these keys: concise (usually 1-2 short sentences, ideally under 30 words), flow (0-3 very short steps, or []), takeaway (one short useful exam pearl, or an empty string). Avoid repeating the same information across fields.`;
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: query }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.2,
+        max_completion_tokens: 450
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error('Groq medical search failed:', response.status, data.error?.message || 'Unknown provider error');
+      if (response.status === 429) return res.status(429).json({ error: 'Watchly AI has reached Groq’s free usage limit for now. Please wait and try again later.' });
+      if (response.status === 401 || response.status === 403) return res.status(502).json({ error: 'The Groq API key was rejected. Check GROQ_API_KEY in the Watchly server settings.' });
+      return res.status(502).json({ error: 'The AI provider could not complete this search. Please try again shortly.' });
+    }
+
+    const raw = data.choices?.[0]?.message?.content?.trim();
+    if (!raw) return res.status(502).json({ error: 'No answer was returned. Please try a different query.' });
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return res.status(502).json({ error: 'The answer could not be formatted. Please try again.' }); }
+    res.json({
+      concise: String(parsed.concise || '').slice(0, 1800),
+      flow: Array.isArray(parsed.flow) ? parsed.flow.slice(0, 3).map(step => String(step).slice(0, 100)) : [],
+      takeaway: String(parsed.takeaway || '').slice(0, 400),
+      model
+    });
+  } catch (error) {
+    console.error('Groq request failed:', error.message);
+    return res.status(502).json({ error: 'Could not reach the AI provider. Please try again.' });
+  }
+});
+
+app.use((err, _req, res, _next) => {
+  if (err && err.message && err.message.includes('Origin not allowed')) return res.status(403).json({ error: 'Origin not allowed.' });
+  console.error('Unhandled request error:', err.message);
+  res.status(500).json({ error: 'Unexpected server error.' });
+});
+
+initializeDatabase()
+  .then(() => app.listen(port, () => console.log(`Watchly API listening on port ${port}`)))
+  .catch(error => {
+    console.error('Database initialization failed:', error.message);
+    process.exit(1);
+  });
+
+process.on('SIGTERM', async () => { await pool.end(); process.exit(0); });
+ THEN (user_data.state_json->>'studyXp')::numeric ELSE 0 END AS xp,
              CASE WHEN jsonb_typeof(user_data.state_json->'sessionHistory') = 'array' THEN jsonb_array_length(user_data.state_json->'sessionHistory') ELSE 0 END AS sessions
       FROM user_data JOIN users ON users.id = user_data.user_id
       WHERE user_data.study_minutes > 0

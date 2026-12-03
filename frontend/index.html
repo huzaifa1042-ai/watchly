@@ -518,14 +518,12 @@
           </div>
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">The League</h1>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Track your score, study level, streaks and global standing. Completed focus blocks remain in your Growth Archive.
+            Build your academic legacy. Unlock medals, earn titles and track your milestones alongside your global standing.
           </p>
         </div>
 
         <div class="flex items-center gap-2">
-          <button id="previewSampleForestBtn" class="px-3.5 py-2 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-xs font-semibold text-cyan-200 transition">
-            Preview Sample Archive
-          </button>
+          <div class="px-3.5 py-2 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-[10px] font-mono-tech text-cyan-200">ACHIEVEMENT DATABASE</div>
           <button id="backToClockBtn" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition flex items-center gap-1.5">
             <span>← Watchly Clock</span>
           </button>
@@ -544,6 +542,7 @@
           <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1.5"><span>Progress to next level</span><span id="leagueXpLabel" class="font-mono-tech text-cyan-200">0 / 500 XP</span></div>
           <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="leagueXpBar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-teal-300 transition-all duration-500" style="width:0%"></div></div>
           <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/[0.06] text-xs"><span class="text-slate-400">Today's focused study</span><strong id="leagueTodayHours" class="text-white tabular-nums">0.0 h</strong></div>
+          <div class="flex items-center justify-between mt-3 text-xs"><span class="text-slate-400">Equipped title</span><strong id="leagueEquippedTitle" class="text-cyan-200">Rookie Scholar</strong></div>
           <p class="text-[9px] text-slate-500 mt-2">Score is calculated from saved study minutes on this device. Global standings use synced account totals.</p>
         </div>
         <div class="rounded-3xl bg-[#0a1420]/95 border border-indigo-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
@@ -568,34 +567,15 @@
         <div class="flex flex-col sm:flex-row gap-2"><textarea id="leagueJournalInput" rows="2" maxlength="500" placeholder="What did you study? What should you revise next?" class="flex-1 resize-y rounded-xl bg-[#070f18] border border-white/[0.08] px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50"></textarea><button id="leagueSaveJournalBtn" type="button" class="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/25 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25">Save note</button></div>
         <div id="leagueJournalEntries" class="mt-3 space-y-2"></div>
       </div>
-      <div class="flex items-center justify-between gap-2 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-400/70">Your milestones</div><div class="text-sm font-bold text-white">Growth Archive</div></div><span class="text-[9px] text-slate-500">Completed focus blocks</span></div>
-      <!-- Inspector Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-400/70">Collect · Unlock · Equip</div><div class="text-sm font-bold text-white">Medals & Achievement Titles</div></div><span id="achievementCollectionCount" class="text-[9px] font-mono-tech text-cyan-200">0 / 12 UNLOCKED</span></div>
+      <!-- Achievement collection status -->
       <div id="forestInspector" class="mb-5 px-4 py-2.5 rounded-2xl bg-[#07111d]/90 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-cyan-200">
-        <span id="forestInspectorText">Tap or hover any blueprint specimen to inspect study telemetry</span>
-        <span id="forestTotalSpecs" class="text-slate-400">SPECIMENS: 0</span>
+        <span id="forestInspectorText">Select an unlocked medal to equip its achievement title</span>
+        <span id="forestTotalSpecs" class="text-slate-400">MEDALS: 0 / 12</span>
       </div>
 
-      <!-- Blueprint Grove Grid -->
-      <div id="forestGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        <!-- Detailed neon blueprint tree cards injected by JS -->
-      </div>
-
-      <!-- Empty State -->
-      <div id="forestEmptyState" class="hidden flex-1 flex flex-col items-center justify-center text-center py-16">
-        <div class="w-20 h-20 rounded-3xl bg-cyan-500/10 border border-cyan-400/25 flex items-center justify-center text-cyan-300 mb-4">
-          <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M12 3L5 12h4l-3 6h12l-3-6h4L12 3z" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M12 18v3" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-bold text-white mb-1">Your Growth Archive Is Ready for Your First Milestone</h3>
-        <p class="text-xs sm:text-sm text-slate-400 max-w-md mb-5">
-          Complete a focus session on the Watchly dashboard to grow your first monotone neon architectural tree, or preview a full 14-tree grove now.
-        </p>
-        <button id="emptyPreviewForestBtn" class="start-pill-btn px-6 py-2.5 rounded-full text-xs font-bold text-white">
-          Preview Sample Archive
-        </button>
-      </div>
+      <!-- Neon medal and title collection -->
+      <div id="forestGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
     </div>
   </section>
 
@@ -1379,11 +1359,8 @@
     const closeFloatingBannerBtn = document.getElementById('closeFloatingBannerBtn');
 
     const forestGrid = document.getElementById('forestGrid');
-    const forestEmptyState = document.getElementById('forestEmptyState');
     const forestInspectorText = document.getElementById('forestInspectorText');
     const forestTotalSpecs = document.getElementById('forestTotalSpecs');
-    const previewSampleForestBtn = document.getElementById('previewSampleForestBtn');
-    const emptyPreviewForestBtn = document.getElementById('emptyPreviewForestBtn');
 
     const wakeLockBtn = document.getElementById('wakeLockBtn');
     const wakeLockLabel = document.getElementById('wakeLockLabel');
@@ -1817,19 +1794,13 @@
       updateTimerUI();
     }
 
+    // Keep completed focus-session records for achievement progress and backward compatibility.
     function plantBlueprintTree(subjectId, minutes) {
-      const idx = state.plantedTrees.length;
-      const speciesIndex = idx % TREE_SPECIES.length;
-      // Shift neon monochrome palette after every 10 trees
-      const paletteIndex = Math.floor(idx / TREE_SPECIES.length) % NEON_PALETTES.length;
-
       state.plantedTrees.push({
         id: Date.now() + Math.random(),
         subjectId,
         minutes,
-        timestamp: new Date().toISOString(),
-        speciesIndex,
-        paletteIndex
+        timestamp: new Date().toISOString()
       });
       updateForestBadge();
     }
@@ -2240,62 +2211,90 @@
       });
     }
 
+    const ACHIEVEMENTS = [
+      { id:'first-hour', name:'First Steps', code:'ACH-01', title:'Rookie Scholar', detail:'Complete 1 hour of focused study', metric:'minutes', goal:60, color:'#19d4f7', tint:'rgba(25,212,247,0.10)', symbol:'I' },
+      { id:'five-hours', name:'Getting Serious', code:'ACH-02', title:'Focused Mind', detail:'Complete 5 hours of focused study', metric:'minutes', goal:300, color:'#39e6c2', tint:'rgba(57,230,194,0.10)', symbol:'II' },
+      { id:'ten-hours', name:'Ten Hour Mark', code:'ACH-03', title:'Dedicated Scholar', detail:'Complete 10 hours of focused study', metric:'minutes', goal:600, color:'#54b7ff', tint:'rgba(84,183,255,0.10)', symbol:'III' },
+      { id:'twenty-five-hours', name:'Deep Work', code:'ACH-04', title:'Iron Focus', detail:'Complete 25 hours of focused study', metric:'minutes', goal:1500, color:'#a78bfa', tint:'rgba(167,139,250,0.10)', symbol:'IV' },
+      { id:'fifty-hours', name:'Half Century', code:'ACH-05', title:'The Scholar', detail:'Complete 50 hours of focused study', metric:'minutes', goal:3000, color:'#f0abfc', tint:'rgba(240,171,252,0.10)', symbol:'V' },
+      { id:'hundred-hours', name:'Century Club', code:'ACH-06', title:'Grandmaster', detail:'Complete 100 hours of focused study', metric:'minutes', goal:6000, color:'#fbbf24', tint:'rgba(251,191,36,0.10)', symbol:'VI' },
+      { id:'three-day-streak', name:'Three in a Row', code:'ACH-07', title:'Consistent Scholar', detail:'Study on 3 consecutive days', metric:'streak', goal:3, color:'#34d399', tint:'rgba(52,211,153,0.10)', symbol:'VII' },
+      { id:'seven-day-streak', name:'One Week Strong', code:'ACH-08', title:'Unbreakable', detail:'Study on 7 consecutive days', metric:'streak', goal:7, color:'#2dd4bf', tint:'rgba(45,212,191,0.10)', symbol:'VIII' },
+      { id:'fourteen-day-streak', name:'Fortnight Focus', code:'ACH-09', title:'Relentless', detail:'Study on 14 consecutive days', metric:'streak', goal:14, color:'#60a5fa', tint:'rgba(96,165,250,0.10)', symbol:'IX' },
+      { id:'ten-sessions', name:'First Ten', code:'ACH-10', title:'Session Specialist', detail:'Complete 10 focus sessions', metric:'sessions', goal:10, color:'#c084fc', tint:'rgba(192,132,252,0.10)', symbol:'X' },
+      { id:'fifty-sessions', name:'Fifty Sessions', code:'ACH-11', title:'Discipline Engine', detail:'Complete 50 focus sessions', metric:'sessions', goal:50, color:'#fb7185', tint:'rgba(251,113,133,0.10)', symbol:'XI' },
+      { id:'hundred-sessions', name:'The Hundred', code:'ACH-12', title:'Legend', detail:'Complete 100 focus sessions', metric:'sessions', goal:100, color:'#f59e0b', tint:'rgba(245,158,11,0.10)', symbol:'XII' }
+    ];
+
     function renderBlueprintForest() {
       renderLeagueOverview();
-      const trees = state.plantedTrees || [];
-      forestTotalSpecs.textContent = `SPECIMENS: ${trees.length}`;
-      previewSampleForestBtn.textContent = state.sampleForestLoaded ? 'Restore My Archive' : 'Preview Sample Archive';
-
-      if (trees.length === 0) {
-        forestGrid.innerHTML = '';
-        forestEmptyState.classList.remove('hidden');
-        return;
+      const daily = state.dailyMinutes || {};
+      const totalMinutes = Object.values(daily).reduce((sum, value) => sum + (Number(value) || 0), 0);
+      const sessions = (state.plantedTrees || []).length;
+      const today = new Date(); today.setHours(0,0,0,0);
+      let streak = 0;
+      const cursor = new Date(today);
+      while (Number(daily[toDateKey(cursor)]) > 0) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
       }
-
-      forestEmptyState.classList.add('hidden');
+      const metricValue = metric => metric === 'minutes' ? totalMinutes : metric === 'streak' ? streak : sessions;
+      const unlocked = ACHIEVEMENTS.filter(item => metricValue(item.metric) >= item.goal);
+      forestTotalSpecs.textContent = 'MEDALS: ' + unlocked.length + ' / ' + ACHIEVEMENTS.length;
+      const countLabel = document.getElementById('achievementCollectionCount');
+      if (countLabel) countLabel.textContent = unlocked.length + ' / ' + ACHIEVEMENTS.length + ' UNLOCKED';
       forestGrid.innerHTML = '';
 
-      trees.forEach((tree, index) => {
-        const species = TREE_SPECIES[tree.speciesIndex % TREE_SPECIES.length];
-        const palette = NEON_PALETTES[tree.paletteIndex % NEON_PALETTES.length];
-        const subj = getSubjectMeta(tree.subjectId);
-        const dateObj = new Date(tree.timestamp);
-        const dateLabel = isNaN(dateObj) ? 'Logged' : dateObj.toLocaleDateString([], { month: 'short', day: 'numeric' });
-
+      ACHIEVEMENTS.forEach((achievement, index) => {
+        const value = metricValue(achievement.metric);
+        const earned = value >= achievement.goal;
+        const progress = Math.min(100, Math.round(value / achievement.goal * 100));
         const card = document.createElement('button');
         card.type = 'button';
-        card.style.borderColor = `${palette.stroke}44`;
-        card.style.backgroundColor = palette.bg;
-        card.style.boxShadow = `0 10px 30px rgba(0,0,0,0.6), inset 0 0 20px ${palette.bg}`;
-        card.className = 'tree-card-glow relative rounded-2xl border p-3.5 flex flex-col items-center justify-between text-left focus:outline-none';
-
-        card.innerHTML = `
-          <div class="w-full flex items-center justify-between text-[9px] font-mono-tech opacity-80 mb-1" style="color:${palette.stroke}">
-            <span>#${String(index + 1).padStart(2, '0')}</span>
-            <span>${palette.name.toUpperCase()}</span>
-          </div>
-
-          <div class="w-24 h-28 sm:w-28 sm:h-32 my-1 tree-float" style="color:${palette.stroke}; filter: drop-shadow(0 0 8px ${palette.glow}); animation-delay: ${(index % 5) * 0.4}s">
-            ${species.svg}
-          </div>
-
-          <div class="w-full pt-2 border-t border-white/[0.06] flex items-center justify-between gap-1">
-            <div class="min-w-0">
-              <div class="text-[11px] font-bold text-white truncate">${species.name}</div>
-              <div class="text-[10px] font-mono-tech text-slate-400 truncate">${subj.short} · ${tree.minutes}m</div>
-            </div>
-            <span class="w-4 h-4 shrink-0" style="color:${subj.color}">${subj.svg}</span>
-          </div>
-        `;
-
-        const inspectTree = () => {
-          forestInspectorText.innerHTML = `<span style="color:${palette.stroke}" class="font-bold">#${String(index + 1).padStart(2, '0')} ${species.name}</span> (${palette.name}) · <span class="text-white">${subj.name}</span> · ${tree.minutes}m on ${dateLabel}`;
-        };
-
-        card.addEventListener('mouseenter', inspectTree);
-        card.addEventListener('click', inspectTree);
+        card.disabled = !earned;
+        card.className = 'tree-card-glow relative min-h-[220px] rounded-2xl border p-3.5 flex flex-col items-center justify-between text-left transition-all duration-300 focus:outline-none ' + (earned ? 'opacity-100 hover:-translate-y-1 cursor-pointer' : 'opacity-55 grayscale-[0.55] cursor-not-allowed');
+        card.style.borderColor = achievement.color + (earned ? '88' : '35');
+        card.style.backgroundColor = earned ? achievement.tint : 'rgba(7,15,24,0.72)';
+        card.style.boxShadow = earned ? '0 10px 30px rgba(0,0,0,0.55), inset 0 0 22px ' + achievement.tint : '0 8px 22px rgba(0,0,0,0.35)';
+        const header=document.createElement('div');
+        header.className='w-full flex items-center justify-between text-[9px] font-mono-tech mb-1';
+        const code=document.createElement('span'); code.textContent=achievement.code; code.style.color=achievement.color;
+        const status=document.createElement('span'); status.textContent=earned?'UNLOCKED':'LOCKED'; status.style.color=achievement.color;
+        header.append(code,status);
+        const emblem=document.createElement('div');
+        emblem.className='w-24 h-24 sm:w-28 sm:h-28 my-2 flex items-center justify-center';
+        emblem.style.color=achievement.color;
+        emblem.style.filter=earned?'drop-shadow(0 0 10px '+achievement.color+')':'none';
+        emblem.innerHTML='<svg viewBox="0 0 120 120" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="60" cy="52" r="36" stroke-dasharray="2 4" opacity=".45"/><path d="M60 17l10 7 12-1 5 11 10 7-3 12 3 12-10 7-5 11-12-1-10 7-10-7-12 1-5-11-10-7 3-12-3-12 10-7 5-11 12 1z" opacity=".85"/><circle cx="60" cy="52" r="24" opacity=".9"/><path d="M60 35l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="currentColor" fill-opacity=".18"/><path d="M42 85l-5 22 23-10 23 10-5-22" opacity=".75"/><text x="60" y="57" text-anchor="middle" fill="currentColor" stroke="none" font-size="10" font-family="monospace">'+achievement.symbol+'</text></svg>';
+        const details=document.createElement('div');
+        details.className='w-full pt-2 border-t border-white/[0.07]';
+        const name=document.createElement('div'); name.className='text-[11px] font-bold text-white truncate'; name.textContent=achievement.name;
+        const title=document.createElement('div'); title.className='text-[10px] font-mono-tech truncate mt-0.5'; title.style.color=achievement.color; title.textContent='TITLE · '+achievement.title;
+        const desc=document.createElement('div'); desc.className='text-[9px] text-slate-400 leading-snug mt-1 min-h-[25px]'; desc.textContent=achievement.detail;
+        const progressTrack=document.createElement('div'); progressTrack.className='h-1 rounded-full bg-slate-800 overflow-hidden mt-2';
+        const progressFill=document.createElement('div'); progressFill.className='h-full rounded-full'; progressFill.style.width=progress+'%'; progressFill.style.backgroundColor=achievement.color; progressTrack.appendChild(progressFill);
+        const progressLabel=document.createElement('div'); progressLabel.className='flex justify-between text-[8px] font-mono-tech text-slate-500 mt-1';
+        const current=document.createElement('span'); current.textContent=achievement.metric==='minutes'?(value/60).toFixed(1)+' / '+(achievement.goal/60)+' hrs':value+' / '+achievement.goal;
+        const action=document.createElement('span'); action.textContent=earned?(state.equippedTitle===achievement.title?'EQUIPPED':'CLICK TO EQUIP'):'IN PROGRESS';
+        progressLabel.append(current,action);
+        details.append(name,title,desc,progressTrack,progressLabel);
+        card.append(header,emblem,details);
+        card.addEventListener('click',()=>{
+          if(!earned) return;
+          state.equippedTitle=achievement.title;
+          saveState();
+          forestInspectorText.textContent='TITLE EQUIPPED · '+achievement.title+' — '+achievement.name;
+          renderBlueprintForest();
+        });
+        card.addEventListener('mouseenter',()=>{
+          forestInspectorText.textContent=achievement.code+' · '+achievement.name+' · '+achievement.detail+' · '+(earned?'UNLOCKED':'LOCKED');
+        });
         forestGrid.appendChild(card);
       });
+      const equipped = state.equippedTitle || 'Rookie Scholar';
+      const titleEl = document.getElementById('leagueEquippedTitle');
+      if(titleEl) titleEl.textContent=equipped;
+      updateForestBadge();
     }
 
     function openForestView() {
@@ -2310,7 +2309,7 @@
       isForestViewOpen = false;
       blueprintForestView.classList.add('hidden');
       blueprintForestView.classList.remove('flex');
-      forestToggleLabel.textContent = 'Forest';
+      forestToggleLabel.textContent = 'League';
     }
 
     toggleForestViewBtn.addEventListener('click', () => {
@@ -2318,33 +2317,6 @@
       else openForestView();
     });
     backToClockBtn.addEventListener('click', closeForestView);
-
-    // Sample 14-tree Blueprint Grove preview (demonstrates all 10 species + palette shift on #11-#14)
-    let backupUserTrees = null;
-    function toggleSampleForest() {
-      if (!state.sampleForestLoaded) {
-        backupUserTrees = [...state.plantedTrees];
-        const sampleSubjs = ['patho', 'pharma', 'comm_med', 'forensic', 'ent', 'eye', 'mcqs', 'patho', 'pharma', 'mcqs', 'eye', 'ent', 'forensic', 'comm_med'];
-        state.plantedTrees = sampleSubjs.map((subjId, idx) => ({
-          id: 1000 + idx,
-          subjectId: subjId,
-          minutes: 60,
-          timestamp: new Date(Date.now() - (13 - idx) * 86400000).toISOString(),
-          speciesIndex: idx % TREE_SPECIES.length,
-          paletteIndex: Math.floor(idx / TREE_SPECIES.length) % NEON_PALETTES.length
-        }));
-        state.sampleForestLoaded = true;
-      } else {
-        state.plantedTrees = backupUserTrees || [];
-        state.sampleForestLoaded = false;
-      }
-      saveState();
-      updateForestBadge();
-      renderBlueprintForest();
-    }
-
-    previewSampleForestBtn.addEventListener('click', toggleSampleForest);
-    emptyPreviewForestBtn.addEventListener('click', toggleSampleForest);
 
     // Horizontal touch swipe support to switch between Watchly Clock and Blueprint Forest
     let touchStartX = 0;

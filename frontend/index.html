@@ -661,6 +661,16 @@
           <div class="text-[10px] uppercase tracking-wider text-indigo-300 mb-3">Recent focus log</div>
           <div id="ccRecentSessions" class="space-y-2"><p class="text-[10px] text-slate-500">Completed sessions will appear here.</p></div>
         </div>
+        <div class="mt-4 rounded-2xl bg-black/20 border border-cyan-400/15 p-3">
+          <div class="flex items-center justify-between gap-2 mb-3"><div class="text-[10px] uppercase tracking-wider text-cyan-300">Academic intelligence</div><span class="text-[8px] font-mono-tech text-slate-500">BASED ON LOGGED SESSIONS</span></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="rounded-xl bg-white/[.03] p-2"><div class="text-[8px] text-slate-500 uppercase">This week</div><div id="ccAiWeekHours" class="text-lg font-bold text-cyan-200">0.0h</div><div id="ccAiWeekDelta" class="text-[9px] text-slate-500">vs previous 7 days</div></div>
+            <div class="rounded-xl bg-white/[.03] p-2"><div class="text-[8px] text-slate-500 uppercase">Average session</div><div id="ccAiAverage" class="text-lg font-bold text-white">0m</div><div class="text-[9px] text-slate-500">completed focus sessions</div></div>
+            <div class="rounded-xl bg-white/[.03] p-2"><div class="text-[8px] text-slate-500 uppercase">Active days</div><div id="ccAiActiveDays" class="text-lg font-bold text-white">0 / 7</div><div class="text-[9px] text-slate-500">last 7 days</div></div>
+            <div class="rounded-xl bg-white/[.03] p-2"><div class="text-[8px] text-slate-500 uppercase">Top subject</div><div id="ccAiTopSubject" class="text-sm font-bold text-indigo-200 truncate">—</div><div id="ccAiTopSubjectTime" class="text-[9px] text-slate-500">this week</div></div>
+          </div>
+          <p id="ccAiInsight" class="text-[10px] text-slate-400 mt-3 leading-relaxed">Your study pattern will appear as dated focus sessions are recorded.</p>
+        </div>
         <p class="text-[9px] text-slate-500 mt-3">MCQ trends will appear when question attempts are logged with dates and subjects.</p>
       </section>
       <!-- Achievement collection status -->
@@ -2413,6 +2423,30 @@
           row.append(name,track,value);subjectHost.appendChild(row);
         });
       }
+
+      const aiNow = new Date();
+      const aiToday = new Date(aiNow); aiToday.setHours(0,0,0,0);
+      const aiWeekStart = new Date(aiToday); aiWeekStart.setDate(aiWeekStart.getDate()-6);
+      const aiPrevStart = new Date(aiToday); aiPrevStart.setDate(aiPrevStart.getDate()-13);
+      const aiSessions = (state.sessionHistory || []).filter(item => item.startedAt && Number(item.minutes)>0);
+      const aiCurrent = aiSessions.filter(item => new Date(item.startedAt)>=aiWeekStart && new Date(item.startedAt)<new Date(aiToday.getTime()+86400000));
+      const aiPrevious = aiSessions.filter(item => new Date(item.startedAt)>=aiPrevStart && new Date(item.startedAt)<aiWeekStart);
+      const aiCurrentMinutes = aiCurrent.reduce((sum,item)=>sum+(Number(item.minutes)||0),0);
+      const aiPreviousMinutes = aiPrevious.reduce((sum,item)=>sum+(Number(item.minutes)||0),0);
+      const aiAverage = aiCurrent.length ? aiCurrentMinutes/aiCurrent.length : 0;
+      const aiDays = new Set(aiCurrent.map(item=>toDateKey(new Date(item.startedAt)))).size;
+      const aiSubjects = {};
+      aiCurrent.forEach(item=>{const id=item.subjectId||'general';aiSubjects[id]=(aiSubjects[id]||0)+(Number(item.minutes)||0);});
+      const aiTop = Object.entries(aiSubjects).sort((a,b)=>b[1]-a[1])[0];
+      setText('ccAiWeekHours',(aiCurrentMinutes/60).toFixed(1)+'h');
+      const aiDelta = aiCurrentMinutes-aiPreviousMinutes;
+      setText('ccAiWeekDelta',aiCurrentMinutes===0&&aiPreviousMinutes===0?'No sessions logged yet':(aiDelta>=0?'+':'')+(aiDelta/60).toFixed(1)+'h vs previous week');
+      setText('ccAiAverage',aiAverage?Math.round(aiAverage)+'m':'0m');
+      setText('ccAiActiveDays',aiDays+' / 7');
+      setText('ccAiTopSubject',aiTop?(getSubjectMeta(aiTop[0]).name||aiTop[0]):'—');
+      setText('ccAiTopSubjectTime',aiTop?(aiTop[1]/60).toFixed(1)+'h this week':'No subject data yet');
+      const aiInsight = aiCurrent.length ? (aiDelta>0?'Your focused time is up compared with the previous 7 days. Keep the pace sustainable.':aiDelta<0?'Your logged focus time is lower than the previous 7 days. A small restart is enough.':'Your focused time is steady compared with the previous 7 days.') : 'No completed sessions in the last 7 days yet. Start with one manageable focus block.';
+      setText('ccAiInsight',aiInsight);
 
       setText('leagueRank', rank.name);
       setText('leagueRankProgress', rankIndex===ladder.length-1 ? 'Top rank achieved' : (totalMinutes/60).toFixed(1)+' / '+nextRank.hours+'h · '+studyDays+' / '+nextRank.days+' study days · '+targets+' / '+nextRank.targets+' targets');

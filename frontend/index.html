@@ -311,9 +311,17 @@
     .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
     .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
     .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
+    /* Compact heatmaps; let the document, not an inner panel, own scrolling. */
+    #ccMonthlyCalendar{max-width:350px;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+    #ccMonthlyCalendar>*{min-height:34px;max-height:34px}
+    #ccWeeklyHeatmap{width:max-content;max-width:100%;grid-template-columns:repeat(12,13px);grid-auto-rows:13px;gap:4px}
+    #ccWeeklyHeatmap>*{width:13px;height:13px}
+    #heatmapGrid{gap:4px!important}
+    #heatmapGrid>*{width:12px;height:12px}
+    @media(max-width:560px){#ccMonthlyCalendar{max-width:100%}#ccWeeklyHeatmap{grid-template-columns:repeat(12,11px);grid-auto-rows:11px;gap:3px}#ccWeeklyHeatmap>*{width:11px;height:11px}}
+    
     /* GLOBAL ORDER — military-inspired competitive podium */
-    #cc-leaderboard{position:relative;isolation:isolate;overflow:hidden;background-image:radial-gradient(ellipse at 82% 18%,rgba(34,211,238,.10),transparent 38%),linear-gradient(110deg,rgba(5,13,23,.98) 0%,rgba(7,17,29,.96) 58%,rgba(7,17,29,.82) 100%);border-color:rgba(91,190,220,.22)}
-    #cc-leaderboard:before{content:"";position:absolute;z-index:-1;right:1.5%;top:2%;width:min(310px,46%);height:96%;background:url("./assets/watchly-soldier.svg") no-repeat center right/contain;opacity:.20;mix-blend-mode:screen;pointer-events:none;filter:drop-shadow(0 0 22px rgba(74,190,225,.14))}
+    #cc-leaderboard{position:relative;isolation:isolate;background-image:radial-gradient(ellipse at 82% 18%,rgba(34,211,238,.10),transparent 38%),linear-gradient(110deg,rgba(5,13,23,.98) 0%,rgba(7,17,29,.96) 58%,rgba(7,17,29,.82) 100%);border-color:rgba(91,190,220,.22)}
     #cc-leaderboard:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(5,13,23,.98) 0%,rgba(5,13,23,.82) 46%,rgba(5,13,23,.30) 100%);pointer-events:none}
     #cc-leaderboard>*{position:relative;z-index:1}
     .leaderboard-podium{position:relative;isolation:isolate;min-width:0;min-height:190px;padding:18px 10px 15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;border:1px solid rgba(148,163,184,.20);border-radius:20px;background:linear-gradient(155deg,rgba(13,27,42,.97),rgba(5,12,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.22);overflow:hidden;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
@@ -619,7 +627,7 @@
         <div id="cc-leaderboard" class="cc-section rounded-3xl bg-[#0a1420]/95 border border-indigo-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
           <div class="flex items-center justify-between gap-3 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-indigo-300">Live standings</div><div class="text-lg font-extrabold text-white mt-0.5">Global Leaderboard</div></div><span class="text-[9px] font-mono-tech text-slate-500">SYNCED USERS</span></div>
           <div id="leagueLeaderboardStatus" class="text-[10px] text-slate-500 mb-2">Create an account and sync your study data to join the worldwide board.</div>
-          <div id="leagueLeaderboardRows" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          <div id="leagueLeaderboardRows" class="space-y-2"></div>
           <div class="flex flex-wrap items-center gap-2 mt-3">
             <button id="ccAccountSyncBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25 transition">Account · Sign in / Sync</button>
             <button id="ccRefreshLeaderboardBtn" type="button" class="px-3 py-2 rounded-full bg-white/[.05] border border-white/[.08] text-[10px] font-semibold text-slate-300 hover:text-white transition">Refresh board</button>

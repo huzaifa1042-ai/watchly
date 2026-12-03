@@ -2,7 +2,7 @@
   "name": "watchly-api",
   "version": "1.1.0",
   "private": true,
-  "description": "Watchly API with PostgreSQL accounts, cloud sync, leaderboard and Gemini study search",
+  "description": "Watchly API with PostgreSQL accounts, cloud sync, leaderboard and Groq medical study search",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

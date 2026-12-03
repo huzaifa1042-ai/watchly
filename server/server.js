@@ -162,13 +162,15 @@ app.put('/api/sync', requireAuth, async (req, res) => {
 app.get('/api/leaderboard', async (_req, res) => {
   try {
     const result = await pool.query(`
-      SELECT users.username, user_data.study_minutes AS minutes
+      SELECT users.username, user_data.study_minutes AS minutes,
+             COALESCE((user_data.state_json->>'studyXp')::numeric, 0) AS xp,
+             CASE WHEN jsonb_typeof(user_data.state_json->'sessionHistory') = 'array' THEN jsonb_array_length(user_data.state_json->'sessionHistory') ELSE 0 END AS sessions
       FROM user_data JOIN users ON users.id = user_data.user_id
       WHERE user_data.study_minutes > 0
       ORDER BY user_data.study_minutes DESC, users.username ASC
       LIMIT 25
     `);
-    res.json({ entries: result.rows.map(row => ({ username: row.username, hours: Number((Number(row.minutes) / 60).toFixed(1)) })) });
+    res.json({ entries: result.rows.map(row => ({ username: row.username, hours: Number((Number(row.minutes) / 60).toFixed(1)), xp: Math.max(0, Math.floor(Number(row.xp) || 0)), sessions: Math.max(0, Number(row.sessions) || 0) })) });
   } catch (error) {
     console.error('Leaderboard failed:', error.message);
     res.status(500).json({ error: 'Could not load the leaderboard.' });

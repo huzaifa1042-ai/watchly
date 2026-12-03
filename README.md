@@ -11,9 +11,9 @@ Watchly is a study/focus dashboard with a clock, focus timer, statistics, accoun
 
 Open `frontend/index.html` in a modern browser. Watchly works in local-only mode using browser storage. Use Statistics → Export Backup to download a JSON backup.
 
-## Enable accounts, cloud sync and leaderboard
+## Enable accounts, cloud sync, leaderboard and AI search
 
-The backend is separate from the static frontend.
+The backend is separate from the static frontend. A Render Blueprint is included at the repository root (`render.yaml`) to configure the API, health check, generated JWT secret and persistent SQLite disk. In Render, create a **Blueprint** from this repository and review the service before applying it. The blueprint uses a paid Starter web service plus a persistent disk; do not deploy it unless you are comfortable with the hosting charges shown by Render.
 
 1. Deploy the `server` folder to a Node.js host running Node 20 or newer.
 2. Configure environment variables using `server/.env.example`:

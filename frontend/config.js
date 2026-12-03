@@ -1,4 +1,4 @@
-/* Optional cloud API configuration. Leave empty for local-only mode. */
-window.WATCHLY_CONFIG = {
+/* Optional cloud API configuration. Leave apiBaseUrl empty for local-only mode. */
+window.STANDBY_CONFIG = {
   apiBaseUrl: ""
 };

@@ -2071,7 +2071,71 @@
       forestCountBadge.textContent = state.plantedTrees.length;
     }
 
+    function renderLeagueOverview() {
+      const daily = state.dailyMinutes || {};
+      const keys = Object.keys(daily).filter(key => Number(daily[key]) > 0);
+      const totalMinutes = keys.reduce((sum, key) => sum + (Number(daily[key]) || 0), 0);
+      const todayKey = toDateKey(new Date());
+      const todayMinutes = Number(daily[todayKey]) || 0;
+      const score = Math.max(0, Math.floor(totalMinutes * 10));
+      const level = Math.floor(score / 500) + 1;
+      const xp = score % 500;
+      let streak = 0;
+      const cursor = new Date();
+      cursor.setHours(0, 0, 0, 0);
+      while (Number(daily[toDateKey(cursor)]) > 0) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      };
+      setText('leagueLevel', 'LVL ' + level);
+      setText('leagueTotalHours', (totalMinutes / 60).toFixed(1));
+      setText('leagueScore', score.toLocaleString());
+      setText('leagueStreak', streak + (streak === 1 ? ' day' : ' days'));
+      setText('leagueTodayHours', (todayMinutes / 60).toFixed(1) + ' h');
+      setText('leagueXpLabel', xp + ' / 500 XP');
+      const bar = document.getElementById('leagueXpBar');
+      if (bar) bar.style.width = (xp / 500 * 100) + '%';
+
+      const rows = document.getElementById('leagueLeaderboardRows');
+      const status = document.getElementById('leagueLeaderboardStatus');
+      if (!rows || !status) return;
+      rows.innerHTML = '';
+      if (!cloudApiBase) {
+        status.textContent = 'Global ranking appears after a server is connected and study data is synced.';
+        return;
+      }
+      status.textContent = 'Loading synced study totals…';
+      cloudRequest('/api/leaderboard').then(result => {
+        rows.innerHTML = '';
+        const entries = Array.isArray(result.entries) ? result.entries : [];
+        if (!entries.length) {
+          status.textContent = 'No synced study totals yet. Sync your account to join.';
+          return;
+        }
+        status.textContent = 'Ranked by total synced study hours.';
+        entries.slice(0, 5).forEach((entry, index) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 rounded-xl bg-white/[0.035] border border-white/[0.06] px-3 py-2';
+          const name = document.createElement('span');
+          name.className = 'text-[11px] text-slate-200 font-semibold truncate';
+          name.textContent = (index + 1) + '. ' + entry.username;
+          const hours = document.createElement('span');
+          hours.className = 'text-[10px] font-mono-tech text-cyan-200 shrink-0';
+          hours.textContent = Number(entry.hours || 0).toFixed(1) + ' h';
+          row.append(name, hours);
+          rows.appendChild(row);
+        });
+      }).catch(() => {
+        status.textContent = 'Leaderboard could not be loaded. Try syncing again.';
+      });
+    }
+
     function renderBlueprintForest() {
+      renderLeagueOverview();
       const trees = state.plantedTrees || [];
       forestTotalSpecs.textContent = `SPECIMENS: ${trees.length}`;
       previewSampleForestBtn.textContent = state.sampleForestLoaded ? 'Restore My Archive' : 'Preview Sample Archive';
@@ -2723,6 +2787,11 @@
       cloudUser = null;
       updateAccountModalState();
       accountStatusMsg.textContent = 'Signed out. This device’s local study data is unchanged.';
+    });
+    document.getElementById('leagueOpenLeaderboardBtn')?.addEventListener('click', () => {
+      leaderboardModal.classList.remove('hidden');
+      leaderboardModal.classList.add('flex');
+      loadGlobalLeaderboard();
     });
     document.getElementById('openLeaderboardBtn').addEventListener('click', () => {
       leaderboardModal.classList.remove('hidden');

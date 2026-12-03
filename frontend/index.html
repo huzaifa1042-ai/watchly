@@ -1247,6 +1247,7 @@
       // Planted Blueprint Trees array: { id, subjectId, minutes, timestamp, speciesIndex, paletteIndex }
       plantedTrees: [],
       journalEntries: [],
+      absenceNotes: [],
       sampleHeatmapLoaded: false,
       sampleForestLoaded: false,
       // Prayer reminders config
@@ -1279,6 +1280,7 @@
           sessionHistory: Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [],
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
           journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
+          absenceNotes: Array.isArray(parsed.absenceNotes) ? parsed.absenceNotes : [],
           prayerTimes: { ...defaultState.prayerTimes, ...(parsed.prayerTimes || {}) }
         };
       } catch (e) {
@@ -2938,6 +2940,63 @@
       updateAccountModalState();
       accountStatusMsg.textContent = 'Signed out. This device’s local study data is unchanged.';
     });
+    const studyReportModal = document.getElementById('studyReportModal');
+    const reportDateInput = document.getElementById('reportDateInput');
+    function renderStudyReport() {
+      const dateKey = reportDateInput.value || toDateKey(new Date());
+      const sessions = (state.sessionHistory || []).filter(item => item.startedAt && toDateKey(new Date(item.startedAt)) === dateKey).sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt));
+      const total = sessions.reduce((sum,item)=>sum+(Number(item.minutes)||0),0);
+      document.getElementById('reportTotalHours').textContent=(total/60).toFixed(2)+' h';
+      document.getElementById('reportSessionCount').textContent=sessions.length;
+      const host=document.getElementById('studyReportTimeline'); host.innerHTML='';
+      if(!sessions.length){host.innerHTML='<p class="text-slate-500">No completed focus sessions recorded for this date.</p>';}
+      let previous=null;
+      const fmt=value=>new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      sessions.forEach((item,index)=>{
+        if(previous){
+          const gap=Math.max(0,(Date.parse(item.startedAt)-Date.parse(previous.endedAt))/60000);
+          const breakRow=document.createElement('div'); breakRow.className='rounded-xl border border-amber-300/15 bg-amber-300/[.04] px-3 py-2';
+          const title=document.createElement('div'); title.className='text-amber-200 font-semibold'; title.textContent='BREAK · '+fmt(previous.endedAt)+' → '+fmt(item.startedAt)+' · '+Math.round(gap)+' min';
+          const points=document.createElement('div'); points.className='text-[10px] text-slate-400 mt-1'; points.textContent=gap<=3?'Restart bonus: +8 XP (within 3 minutes)':gap<=10?'Restart bonus: +4 XP (within 10 minutes)':'No restart bonus · '+Math.round(gap)+' minutes between sessions';
+          breakRow.append(title,points); host.appendChild(breakRow);
+        }
+        const row=document.createElement('div'); row.className='rounded-xl border border-cyan-300/15 bg-cyan-300/[.04] px-3 py-2 flex flex-wrap justify-between gap-2';
+        const left=document.createElement('div');
+        const title=document.createElement('div'); title.className='font-semibold text-cyan-100'; title.textContent='FOCUS '+String(index+1).padStart(2,'0')+' · '+(getSubjectMeta(item.subjectId).name||'Study');
+        const times=document.createElement('div'); times.className='text-[10px] text-slate-400 mt-1'; times.textContent=fmt(item.startedAt)+' → '+fmt(item.endedAt)+' · '+Number(item.minutes||0)+' min';
+        left.append(title,times);
+        const earned=document.createElement('div'); earned.className='text-right text-[10px] text-amber-200 font-mono-tech'; earned.textContent='+'+(item.xp||0)+' XP';
+        row.append(left,earned); host.appendChild(row); previous=item;
+      });
+      const notesHost=document.getElementById('absenceNotesList'); notesHost.innerHTML='';
+      (state.absenceNotes||[]).filter(note=>note.dateKey===dateKey).forEach(note=>{
+        const item=document.createElement('div'); item.className='rounded-lg border border-white/10 bg-white/[.03] px-3 py-2';
+        const when=document.createElement('div'); when.className='text-[10px] text-cyan-200'; when.textContent=new Date(note.from).toLocaleString()+' → '+new Date(note.to).toLocaleString();
+        const reason=document.createElement('div'); reason.className='text-xs text-slate-200 mt-1'; reason.textContent=note.reason;
+        item.append(when,reason); notesHost.appendChild(item);
+      });
+      if(!(state.absenceNotes||[]).some(note=>note.dateKey===dateKey)) notesHost.innerHTML='<p class="text-[10px] text-slate-500">No absence notes for this date.</p>';
+    }
+    function openStudyReport() {
+      reportDateInput.value=toDateKey(new Date());
+      renderStudyReport();
+      studyReportModal.classList.remove('hidden'); studyReportModal.classList.add('flex');
+    }
+    document.getElementById('openStudyReportBtn')?.addEventListener('click',openStudyReport);
+    document.getElementById('closeStudyReportBtn')?.addEventListener('click',()=>{studyReportModal.classList.add('hidden');studyReportModal.classList.remove('flex');});
+    reportDateInput?.addEventListener('change',renderStudyReport);
+    document.getElementById('saveAbsenceNoteBtn')?.addEventListener('click',()=>{
+      const from=document.getElementById('absenceFromInput').value;
+      const to=document.getElementById('absenceToInput').value;
+      const reason=document.getElementById('absenceReasonInput').value.trim();
+      if(!from||!to||!reason||Date.parse(to)<=Date.parse(from)){showFloatingBanner({tag:'Report note',title:'Check the details',body:'Enter a valid start time, end time and explanation.',duration:3000});return;}
+      state.absenceNotes=Array.isArray(state.absenceNotes)?state.absenceNotes:[];
+      state.absenceNotes.unshift({from:new Date(from).toISOString(),to:new Date(to).toISOString(),reason,dateKey:toDateKey(new Date(from))});
+      saveState();
+      document.getElementById('absenceReasonInput').value='';
+      renderStudyReport();
+    });
+    studyReportModal?.addEventListener('click',event=>{if(event.target===studyReportModal){studyReportModal.classList.add('hidden');studyReportModal.classList.remove('flex');}});
     document.getElementById('leagueSaveJournalBtn')?.addEventListener('click', () => {
       const input = document.getElementById('leagueJournalInput');
       const note = (input?.value || '').trim();

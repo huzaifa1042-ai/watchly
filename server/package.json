@@ -1,6 +1,6 @@
 {
   "name": "watchly-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Watchly API with PostgreSQL accounts, cloud sync, leaderboard and Gemini study search",
   "main": "server.js",

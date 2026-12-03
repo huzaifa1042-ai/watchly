@@ -3239,6 +3239,21 @@
       merged.dailyMinutes = mergeMaxMap(remoteState.dailyMinutes, localState.dailyMinutes);
       merged.totalSubjectMinutes = mergeMaxMap(remoteState.totalSubjectMinutes, localState.totalSubjectMinutes);
       merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
+      const mergeRecords = (remoteRows, localRows, keyFor) => {
+        const records = new Map();
+        [...(Array.isArray(remoteRows) ? remoteRows : []), ...(Array.isArray(localRows) ? localRows : [])].forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          const key = keyFor(item);
+          if (key) records.set(key, item);
+        });
+        return [...records.values()];
+      };
+      merged.sessionHistory = mergeRecords(remoteState.sessionHistory, localState.sessionHistory, item =>
+        item.id ? String(item.id) : [item.startedAt || '', item.endedAt || '', item.subjectId || '', item.minutes || 0].join('|')
+      ).sort((a,b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0)).slice(-500);
+      merged.sessionEvents = mergeRecords(remoteState.sessionEvents, localState.sessionEvents, item =>
+        item.id ? String(item.id) : [item.at || '', item.type || '', item.sessionId || ''].join('|')
+      ).sort((a,b) => Date.parse(a.at || 0) - Date.parse(b.at || 0)).slice(-1500);
       const trees = new Map();
       [...(remoteState.plantedTrees || []), ...(localState.plantedTrees || [])].forEach(tree => {
         if (tree && tree.id !== undefined) trees.set(String(tree.id), tree);
@@ -3247,6 +3262,7 @@
       merged.setFocusCompleted = Math.max(Number(remoteState.setFocusCompleted) || 0, Number(localState.setFocusCompleted) || 0);
       merged.setMinutesAccumulated = Math.max(Number(remoteState.setMinutesAccumulated) || 0, Number(localState.setMinutesAccumulated) || 0);
       merged.setSubjectMinutes = mergeMaxMap(remoteState.setSubjectMinutes, localState.setSubjectMinutes);
+      merged.studyXp = Math.max(Number(remoteState.studyXp) || 0, Number(localState.studyXp) || 0);
       return merged;
     }
 

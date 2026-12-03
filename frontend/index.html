@@ -3675,51 +3675,67 @@
     }
 
 
-    // Search autocomplete and answer panel
+    // Search autocomplete: suggestions come from Google, not the local study index.
     let activeSearchSuggestion = -1;
+    let suggestionDebounceTimer = null;
+    let suggestionRequestId = 0;
+
     function renderSearchSuggestions(query) {
       const raw = (query || '').trim();
-      const q = raw.toLowerCase();
-      clearSearchBtn.classList.toggle('hidden', q.length === 0);
+      clearSearchBtn.classList.toggle('hidden', raw.length === 0);
       activeSearchSuggestion = -1;
-      if (!q) { searchSuggestionsDropdown.classList.add('hidden'); return; }
-
-      // Rank exact starts and word starts first, then partial matches like a search engine.
-      const words = q.split(/\\s+/).filter(Boolean);
-      const matches = MEDICAL_KNOWLEDGE.map(item => {
-        const term = item.term.toLowerCase();
-        const category = item.category.toLowerCase();
-        const text = item.concise.toLowerCase();
-        let score = term === q ? 100 : term.startsWith(q) ? 80 : term.includes(q) ? 60 : 0;
-        if (!score && words.every(word => term.includes(word) || category.includes(word))) score = 35;
-        if (!score && (category.includes(q) || text.includes(q))) score = 15;
-        return { item, score };
-      }).filter(match => match.score > 0)
-        .sort((a,b) => b.score-a.score || a.item.term.localeCompare(b.item.term))
-        .slice(0, 7).map(match => match.item);
-
-      searchSuggestionsList.innerHTML = '';
-      const addRow = (label, detail, onChoose, isCustom=false) => {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition';
-        const left = document.createElement('span'); left.className = 'min-w-0';
-        const title = document.createElement('span'); title.className = 'block text-xs font-semibold text-slate-100 truncate'; title.textContent = label;
-        const sub = document.createElement('span'); sub.className = 'block text-[10px] text-slate-500 truncate mt-0.5'; sub.textContent = detail;
-        left.append(title, sub);
-        const hint = document.createElement('span'); hint.className = 'text-[9px] font-mono-tech text-cyan-300 shrink-0'; hint.textContent = isCustom ? 'SEARCH ↵' : 'OPEN';
-        row.append(left, hint);
-        row.addEventListener('click', onChoose);
-        searchSuggestionsList.appendChild(row);
-      };
-
-      matches.forEach(item => addRow(item.term, item.category, () => {
-        smartSearchInput.value = item.term;
+      if (suggestionDebounceTimer) clearTimeout(suggestionDebounceTimer);
+      const requestId = ++suggestionRequestId;
+      if (raw.length < 2 || !cloudApiBase) {
         searchSuggestionsDropdown.classList.add('hidden');
-        displaySearchResult(item, 'Local Medical & Flow Index');
-      }));
-      addRow(raw, matches.length ? 'Search this exact phrase' : 'Search medical concept', () => executeSearch(raw), true);
-      searchSuggestionsDropdown.classList.remove('hidden');
+        searchSuggestionsList.innerHTML = '';
+        return;
+      }
+
+      suggestionDebounceTimer = setTimeout(async () => {
+        try {
+          const response = await fetch(`${cloudApiBase}/api/ai/suggestions?q=${encodeURIComponent(raw)}`);
+          const data = await response.json().catch(() => ({}));
+          if (requestId !== suggestionRequestId || smartSearchInput.value.trim() !== raw) return;
+          if (!response.ok || !Array.isArray(data.suggestions)) throw new Error('Suggestions unavailable');
+          searchSuggestionsList.innerHTML = '';
+
+          const addRow = (label, detail, onChoose, isExact = false) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition';
+            const left = document.createElement('span'); left.className = 'min-w-0';
+            const title = document.createElement('span'); title.className = 'block text-xs font-semibold text-slate-100 truncate'; title.textContent = label;
+            const sub = document.createElement('span'); sub.className = 'block text-[10px] text-slate-500 truncate mt-0.5'; sub.textContent = detail;
+            left.append(title, sub);
+            const hint = document.createElement('span'); hint.className = 'text-[9px] font-mono-tech text-cyan-300 shrink-0'; hint.textContent = isExact ? 'SEARCH ↵' : 'SUGGESTED';
+            row.append(left, hint);
+            row.addEventListener('click', onChoose);
+            searchSuggestionsList.appendChild(row);
+          };
+
+          data.suggestions.slice(0, 7).forEach(suggestion => {
+            const term = String(suggestion || '').trim();
+            if (!term) return;
+            addRow(term, 'Google search suggestion', () => {
+              smartSearchInput.value = term;
+              executeSearch(term);
+            });
+          });
+          addRow(raw, 'Search this exact phrase', () => executeSearch(raw), true);
+          searchSuggestionsDropdown.classList.toggle('hidden', searchSuggestionsList.childElementCount === 0);
+        } catch {
+          if (requestId !== suggestionRequestId) return;
+          searchSuggestionsList.innerHTML = '';
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full px-3.5 py-2.5 text-left text-xs text-slate-300 hover:bg-cyan-950/30';
+          row.textContent = `Search “${raw}”`;
+          row.addEventListener('click', () => executeSearch(raw));
+          searchSuggestionsList.appendChild(row);
+          searchSuggestionsDropdown.classList.remove('hidden');
+        }
+      }, 260);
     }
 
     function buildFallbackSchematicEntry(queryText) {

@@ -343,14 +343,13 @@
       </button>
 
       <!-- Separate medal and report navigation; keeps the clock area uncluttered -->
-      <button id="toggleForestViewBtn" title="Open Medals & Achievements" class="px-3 py-1.5 rounded-full bg-zinc-950/90 border border-cyan-500/25 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-950/50 hover:border-cyan-400/60 transition flex items-center gap-1.5 shadow-[0_0_15px_rgba(25,212,247,0.12)]">
+      <button id="toggleForestViewBtn" title="Open Watchly Command Centre" class="px-3 py-1.5 rounded-full bg-zinc-950/90 border border-cyan-500/25 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-950/50 hover:border-cyan-400/60 transition flex items-center gap-1.5 shadow-[0_0_15px_rgba(25,212,247,0.12)]">
         <svg id="forestToggleIcon" class="w-3.5 h-3.5 text-[#19d4f7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="8" r="5"/><path d="m9 12-1 9 4-2 4 2-1-9"/><path d="m12 5 1 2 2 .3-1.5 1.4.4 2L12 9.8l-1.9.9.4-2L9 7.3 11 7z" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span id="forestToggleLabel">Medals</span>
+        <span id="forestToggleLabel">Command Centre</span>
         <span id="forestCountBadge" class="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-[10px] font-mono-tech text-cyan-200">0</span>
       </button>
-      <button id="openStudyReportBtn" type="button" title="Open study report & activity journal" class="px-3 py-1.5 rounded-full bg-zinc-950/90 border border-amber-400/25 text-[11px] font-semibold text-amber-200 hover:bg-amber-950/30 transition flex items-center gap-1.5"><span aria-hidden="true">▤</span><span>Report</span></button>
     </div>
   </div>
 
@@ -514,16 +513,16 @@
         <div>
           <div class="flex items-center gap-2 text-[11px] font-mono-tech uppercase tracking-[0.2em] text-cyan-400/80 mb-1">
             <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            <span>WATCHLY // PERSONAL PROGRESS & RANKING</span>
+            <span>WATCHLY // COMMAND CENTRE</span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">The League</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Command Centre</h1>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Build your academic legacy. Unlock medals, earn titles and track your milestones alongside your global standing.
+            Your study operations hub: review performance, track consistency, earn ranks and build your academic legacy.
           </p>
         </div>
 
         <div class="flex items-center gap-2">
-          <div class="px-3.5 py-2 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-[10px] font-mono-tech text-cyan-200">ACHIEVEMENT DATABASE</div>
+          <button id="openStudyReportBtn" type="button" class="px-3.5 py-2 rounded-full bg-amber-400/10 border border-amber-300/25 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/20 transition">▤ Daily Report</button>
           <button id="backToClockBtn" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition flex items-center gap-1.5">
             <span>← Watchly Clock</span>
           </button>
@@ -551,6 +550,16 @@
           <div id="leagueLeaderboardRows" class="space-y-2 max-h-48 overflow-y-auto"></div>
           <button id="leagueOpenLeaderboardBtn" type="button" class="mt-3 text-[10px] font-semibold text-indigo-300 hover:text-white transition">Open full leaderboard →</button>
         </div>
+      </div>
+      <div class="rounded-3xl bg-gradient-to-br from-[#101d2b] to-[#0a1420] border border-cyan-300/15 p-4 sm:p-5 mb-5 shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-300">WEEKLY DEBRIEF · LAST 7 DAYS</div><div class="text-lg font-extrabold text-white mt-0.5">Your Operations Summary</div><p class="text-[10px] text-slate-400 mt-1">A calm review of your effort — no penalties for taking a break.</p></div><div class="text-3xl" aria-hidden="true">▥</div></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div class="rounded-2xl bg-white/[.04] border border-white/[.06] p-3"><div class="text-[9px] uppercase tracking-wider text-slate-500">Study time</div><div id="weeklyStudyHours" class="text-xl font-black text-cyan-200 mt-1">0.0h</div></div>
+          <div class="rounded-2xl bg-white/[.04] border border-white/[.06] p-3"><div class="text-[9px] uppercase tracking-wider text-slate-500">Sessions</div><div id="weeklySessions" class="text-xl font-black text-white mt-1">0</div></div>
+          <div class="rounded-2xl bg-white/[.04] border border-white/[.06] p-3"><div class="text-[9px] uppercase tracking-wider text-slate-500">Active days</div><div id="weeklyActiveDays" class="text-xl font-black text-emerald-300 mt-1">0 / 7</div></div>
+        </div>
+        <div class="mt-4"><div class="flex justify-between text-[10px] text-slate-400 mb-1.5"><span>Daily study rhythm</span><span id="weeklyBestDay">Best day: —</span></div><div id="weeklyRhythm" class="grid grid-cols-7 gap-2 items-end h-20"></div></div>
+        <p id="weeklyDebriefInsight" class="text-xs text-slate-300 mt-3 leading-relaxed">Your weekly summary will appear as you complete focus sessions.</p>
       </div>
       <div class="rounded-3xl bg-[#0a1420]/90 border border-emerald-400/15 p-4 mb-5">
         <div class="flex items-center justify-between mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-emerald-300">Daily missions</div><div class="text-sm font-bold text-white">Study Quests</div></div><span class="text-[9px] text-slate-500">Refreshes daily</span></div>
@@ -2157,6 +2166,31 @@
       setText('leagueScore', score.toLocaleString());
       setText('leagueStreak', streak + (streak === 1 ? ' day' : ' days'));
       setText('leagueTodayHours', (todayMinutes / 60).toFixed(1) + ' h');
+      const weekStart = new Date(); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate()-6);
+      const weekSessions = (state.sessionHistory || []).filter(item => item.startedAt && new Date(item.startedAt) >= weekStart);
+      const weekMinutes = weekSessions.reduce((sum,item)=>sum+(Number(item.minutes)||0),0);
+      const weekDays = new Map();
+      weekSessions.forEach(item=>{const key=toDateKey(new Date(item.startedAt));weekDays.set(key,(weekDays.get(key)||0)+(Number(item.minutes)||0));});
+      setText('weeklyStudyHours',(weekMinutes/60).toFixed(1)+'h');
+      setText('weeklySessions',weekSessions.length);
+      setText('weeklyActiveDays',weekDays.size+' / 7');
+      const rhythm=document.getElementById('weeklyRhythm');
+      if(rhythm){
+        rhythm.innerHTML='';let best={key:'',minutes:0};
+        const maxMinutes=Math.max(60,...Array.from(weekDays.values()));
+        for(let offset=6;offset>=0;offset--){
+          const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-offset);
+          const key=toDateKey(day),minutes=weekDays.get(key)||0;if(minutes>best.minutes)best={key,minutes};
+          const col=document.createElement('div');col.className='flex flex-col items-center justify-end gap-1 h-full';
+          const bar=document.createElement('div');bar.className='w-full max-w-8 rounded-t-md bg-gradient-to-t from-cyan-700 to-cyan-300/90';bar.style.height=Math.max(4,Math.min(100,minutes/maxMinutes*100))+'%';bar.title=(minutes/60).toFixed(1)+' study hours';
+          const label=document.createElement('span');label.className='text-[9px] text-slate-500';label.textContent=day.toLocaleDateString([], {weekday:'short'}).slice(0,2);
+          col.append(bar,label);rhythm.appendChild(col);
+        }
+        setText('weeklyBestDay',best.minutes?('Best day: '+new Date(best.key+'T12:00:00').toLocaleDateString([], {weekday:'short'})+' · '+(best.minutes/60).toFixed(1)+'h'):'Best day: —');
+      }
+      const insight=document.getElementById('weeklyDebriefInsight');
+      if(insight) insight.textContent=weekSessions.length?(weekDays.size>=5?'Strong consistency this week. Keep protecting the routine that is working.':weekDays.size>=3?'You showed up on '+weekDays.size+' days. A few small, repeatable sessions can build momentum.':'You logged '+(weekMinutes/60).toFixed(1)+' focused hours. Start with one manageable session and build from there.'):'No completed focus sessions in the last 7 days yet. Your next session is a fresh starting point.';
+
       setText('leagueXpLabel', xp + ' / 350 XP');
       const bar = document.getElementById('leagueXpBar');
       if (bar) bar.style.width = (xp / 350 * 100) + '%';
@@ -2382,7 +2416,7 @@
       isForestViewOpen = false;
       blueprintForestView.classList.add('hidden');
       blueprintForestView.classList.remove('flex');
-      forestToggleLabel.textContent = 'Medals';
+      forestToggleLabel.textContent = 'Command Centre';
     }
 
     toggleForestViewBtn.addEventListener('click', () => {

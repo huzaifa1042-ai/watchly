@@ -163,7 +163,7 @@ app.get('/api/leaderboard', async (_req, res) => {
   try {
     const result = await pool.query(`
       SELECT users.username, user_data.study_minutes AS minutes,
-             CASE WHEN user_data.state_json->>'studyXp' ~ '^[0-9]+([.][0-9]+)?
+             CASE WHEN user_data.state_json->>'studyXp' ~ '^[0-9]+([.][0-9]+)?$' THEN (user_data.state_json->>'studyXp')::numeric ELSE 0 END AS xp,
              CASE WHEN jsonb_typeof(user_data.state_json->'sessionHistory') = 'array' THEN jsonb_array_length(user_data.state_json->'sessionHistory') ELSE 0 END AS sessions
       FROM user_data JOIN users ON users.id = user_data.user_id
       WHERE user_data.study_minutes > 0

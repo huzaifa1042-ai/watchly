@@ -1419,8 +1419,8 @@
     // Convert any persisted running segment into a recovered pause before the timer starts.
     if (state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
       const recoveredAt = new Date().toISOString();
-      const startedRunAt = Date.parse(state.activeSessionRunStartedAt);
-      if (Number.isFinite(startedRunAt)) state.activeSessionElapsedMs = Math.max(0, Number(state.activeSessionElapsedMs) || 0) + Math.max(0, Date.now() - startedRunAt);
+      // The last persisted active-time checkpoint is authoritative. Do not count
+      // time between browser shutdown and reload as focused study.
       state.activeSessionRunStartedAt = null;
       state.sessionEvents = (state.sessionEvents || []).concat({ id: 'recovery-' + Date.now().toString(36), type: 'recovered_pause', at: recoveredAt, sessionId: state.activeSessionId || null, subjectId: state.activeSubject || 'general', elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || 0), reason: 'Page reloaded; offline time excluded' }).slice(-1500);
       saveState();
@@ -1948,6 +1948,7 @@
         appendSessionEvent('resumed', { elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || 0) });
       }
       if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt) state.activeSessionRunStartedAt = new Date().toISOString();
+      saveState();
       isRunning = true;
       endTimestamp = Date.now() + remainingSeconds * 1000;
 
@@ -2091,6 +2092,15 @@
         startTimer();
       }
     }
+
+    window.addEventListener('pagehide', () => {
+      if (isRunning && getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+        state.activeSessionElapsedMs = getActiveSessionElapsedMs();
+        state.activeSessionRunStartedAt = null;
+        appendSessionEvent('paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: 'Page closed or reloaded' });
+        saveState();
+      }
+    });
 
     startPauseBtn.addEventListener('click', () => {
       if (isRunning) pauseTimer();

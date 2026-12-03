@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 760" fill="none">
+<defs>
+  <linearGradient id="armor" x1="80" y1="90" x2="330" y2="690" gradientUnits="userSpaceOnUse"><stop stop-color="#b9e7f4"/><stop offset=".48" stop-color="#64879d"/><stop offset="1" stop-color="#29475c"/></linearGradient>
+  <linearGradient id="edge" x1="70" y1="80" x2="350" y2="680" gradientUnits="userSpaceOnUse"><stop stop-color="#d9f7ff"/><stop offset="1" stop-color="#5a91ac"/></linearGradient>
+  <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 360 -190 0 210 370)" gradientUnits="userSpaceOnUse"><stop stop-color="#67d9f3" stop-opacity=".28"/><stop offset="1" stop-color="#67d9f3" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="214" cy="385" rx="190" ry="360" fill="url(#glow)"/>
+<g opacity=".72" stroke="url(#edge)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <!-- helmet and head -->
+  <path d="M143 126c2-49 28-82 69-82 42 0 68 33 69 82l-18 21H160l-17-21Z" fill="url(#armor)" fill-opacity=".32"/>
+  <path d="M132 120c5-54 35-91 80-91s75 37 80 91l-17 9H149l-17-9Z" fill="#80a9bb" fill-opacity=".28"/>
+  <path d="M151 133h122l-8 47c-9 23-29 36-53 36s-44-13-53-36l-8-47Z" fill="#7697a9" fill-opacity=".24"/>
+  <path d="M133 117h158M158 92l-12 23m116-23 12 23M177 47l-6 39m72-39 6 39" opacity=".7"/>
+  <!-- neck and shoulders -->
+  <path d="M178 207v44h72v-44" fill="#7196aa" fill-opacity=".26"/>
+  <path d="M176 228c-40 7-70 23-91 52l-28 116 54 35 36-93 10 111h108l10-111 36 93 54-35-28-116c-21-29-51-45-91-52l-34 31-36-31Z" fill="url(#armor)" fill-opacity=".26"/>
+  <!-- torso plate carrier -->
+  <path d="M132 268c23-21 49-31 78-31s55 10 78 31l-9 190H141l-9-190Z" fill="#789caf" fill-opacity=".22"/>
+  <path d="M151 277h118v76H151zM145 367h130v67H145z" fill="#9fc6d5" fill-opacity=".15"/>
+  <path d="M151 298h118m-118 18h118m-118 18h118m-112 49h106m-106 18h106m-106 18h106" opacity=".55"/>
+  <!-- straps, pouches -->
+  <path d="M150 252l44 204m76-204-44 204M101 306h38v70h-38zM281 306h38v70h-38z" fill="#9fc6d5" fill-opacity=".13"/>
+  <path d="M108 323h25m-25 16h25m154-16h25m-25 16h25M158 448v47m104-47v47" opacity=".65"/>
+  <!-- arms -->
+  <path d="M78 290 47 404l-14 104c-3 21 6 38 22 43 16 5 29-6 34-26l21-111 20-72-52-52ZM342 290l31 114 14 104c3 21-6 38-22 43-16 5-29-6-34-26l-21-111-20-72 52-52Z" fill="url(#armor)" fill-opacity=".18"/>
+  <path d="m36 530-5 51c-1 16 7 28 21 29 14 1 24-10 26-25l7-49-49-6Zm348 0 5 51c1 16-7 28-21 29-14 1-24-10-26-25l-7-49 49-6Z" fill="#7194a7" fill-opacity=".22"/>
+  <!-- belt and hips -->
+  <path d="M129 458h162l12 70-28 52H137l-28-52 20-70Z" fill="#7194a7" fill-opacity=".22"/>
+  <path d="M119 482h182v30H119zM140 533h42v54h-42zM238 533h42v54h-42z" fill="#9fc6d5" fill-opacity=".16"/>
+  <!-- legs -->
+  <path d="m137 575 65 0-8 115-17 45h-57l6-56 11-104Zm81 0h65l11 104 6 56h-57l-17-45-8-115Z" fill="url(#armor)" fill-opacity=".19"/>
+  <path d="M132 616h63m-66 16h62m-67 16h64m25-32h63m-60 16h62m-58 16h64" opacity=".5"/>
+  <!-- boots -->
+  <path d="M120 731h58l-4 20H91c-4-12 7-20 29-20Zm122 0h58c22 0 33 8 29 20h-83l-4-20Z" fill="#66899d" fill-opacity=".28"/>
+  <path d="M92 751h82m74 0h83" opacity=".8"/>
+</g>
+</svg>

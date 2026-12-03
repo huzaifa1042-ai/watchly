@@ -1,45 +1,49 @@
 # Watchly — Study & Focus Dashboard
 
-Watchly is a study/focus dashboard with a clock, focus timer, statistics, account sync and a global leaderboard. The main dashboard layout is preserved from the supplied design.
+Watchly is a local-first study dashboard with an optional shared online account, cloud backup and global leaderboard.
 
 ## Project structure
+- `frontend/` — static app hosted on GitHub Pages.
+- `server/` — Node.js API for accounts, cloud sync and leaderboard.
 
-- `frontend/` — static app. Deploy the **contents** of this folder to a static host.
-- `server/` — optional Node.js API for accounts, manual cloud sync, leaderboard and rate-limited server-side AI study search.
+## Enable cross-device accounts and leaderboard (free-tier setup)
 
-## Run locally
+The API uses PostgreSQL. Use Supabase for the database and Render for the Node.js API. Both providers have free tiers; free-tier limits and availability can change. Render free web services may sleep when idle, so the first request after inactivity can take longer.
 
-Open `frontend/index.html` in a modern browser. Watchly works in local-only mode using browser storage. Use Statistics → Export Backup to download a JSON backup.
+### 1. Create the database
+1. Create a free project at [Supabase](https://supabase.com/).
+2. Open **Project Settings → Database** and copy a PostgreSQL connection string. Prefer the **Session pooler** connection string for a server host if your direct connection is not IPv4-compatible.
+3. Keep the database password private. Do not put it in frontend files or share it in chat.
 
-## Enable accounts, cloud sync, leaderboard and AI search
+### 2. Deploy the API
+1. Open [Render](https://render.com/) and choose **New → Blueprint**.
+2. Connect `huzaifa1042-ai/watchly` and select the repository's `render.yaml`.
+3. When prompted, set `DATABASE_URL` to the Supabase PostgreSQL connection string. Render generates `JWT_SECRET` automatically.
+4. Apply the blueprint and wait for the service to finish deploying.
+5. Open `https://YOUR-RENDER-SERVICE.onrender.com/api/health`. It should return `ok: true` and `database: "connected"`.
 
-The backend is separate from the static frontend. A Render Blueprint is included at the repository root (`render.yaml`) to configure the API, health check, generated JWT secret and persistent SQLite disk. In Render, create a **Blueprint** from this repository and review the service before applying it. The blueprint uses a paid Starter web service plus a persistent disk; do not deploy it unless you are comfortable with the hosting charges shown by Render.
+### 3. Connect the frontend
+After the API is deployed, set `apiBaseUrl` in `frontend/config.js` to the Render service origin (no trailing `/api`), then commit and wait for GitHub Pages to redeploy:
+```js
+window.STANDBY_CONFIG = {
+  apiBaseUrl: "https://YOUR-RENDER-SERVICE.onrender.com"
+};
+```
 
-1. Deploy the `server` folder to a Node.js host running Node 20 or newer.
-2. Configure environment variables using `server/.env.example`:
-   - `JWT_SECRET`: random secret of at least 32 characters.
-   - `FRONTEND_ORIGIN`: exact HTTPS origin of your deployed frontend.
-   - `DATABASE_PATH`: location on a persistent disk/volume.
-   - `GEMINI_API_KEY`: needed to enable Watchly's AI study search. Keep this secret on the server only.
-   - `GEMINI_MODEL`: optional; defaults to `gemini-2.5-flash`.
-3. Run `npm install`, then `npm start` from the server directory.
-4. Check `https://YOUR-API-HOST/api/health`; it should return an `ok: true` response.
-5. Set `apiBaseUrl` in `frontend/config.js` to your API origin (do not append `/api`):
-   ```js
-   window.STANDBY_CONFIG = { apiBaseUrl: "https://YOUR-API-HOST" };
-   ```
-6. Deploy only the contents of `frontend/` to the static host.
-7. In Watchly, open Statistics → Account / Sync, create an account or sign in, then choose **Sync this device**. The Global Board displays real users who have synced data.
+### 4. Use Watchly on both devices
+1. On your main device, open **Statistics → Account / Sync**, create your Watchly username and password, then choose **Sync this device**.
+2. On the other device/browser, open Watchly, sign in using the same account, and choose **Sync this device**.
+3. Your cloud backup is shared between devices. The Global Board lists accounts after they have synced study data.
+4. Your friend should create a separate account and sync their own device to appear as a separate leaderboard entry.
 
-## Important deployment notes
+Use a unique Watchly password (at least 10 characters); do not reuse an important password. The API does not currently offer email verification or password reset.
 
-- Use HTTPS for both frontend and API.
-- Use persistent disk storage for SQLite. Ephemeral filesystems may erase accounts and backups after a restart or redeploy.
-- Set `FRONTEND_ORIGIN` to the exact deployed frontend origin. Include any custom domain as another comma-separated origin.
-- Cloud sync is manual, not automatic. The merge uses the higher value for overlapping daily totals to reduce accidental double-counting; minutes studied on two devices on the same date may therefore not add together.
-- The API does not provide password reset or email verification. Do not reuse a password from another important account.
-- The AI study-search endpoint is rate-limited and can answer open-ended study questions in Watchly's concise answer / flow / takeaway format. It uses the Gemini API; it is not a guaranteed live web-search engine and may not know breaking or newly published information.
+## Important sync behaviour
+- Sync is currently manual: use **Sync this device** after studying on a device and again on the other device to transfer the latest data.
+- Use the same account on your own devices. Your friend uses a different account.
+- Local-first data remains in each browser. The first sync merges the device's current data with the cloud backup; subsequent syncs merge daily and subject totals by taking the higher value to avoid accidental double-counting. This means same-day study from two devices is not added together automatically.
+- Keep a separate backup using **Export Backup** before the first cloud sync.
+- Never publish database credentials, JWT secrets, API keys or private backups.
 
-## Security and limitations
-
-This is a starter backend, not a fully audited production identity platform. JWT access tokens are held in sessionStorage for the current browser tab session. Use a trusted host, persistent storage, strong secrets and HTTPS. Never publish `.env`, database files, API keys or private backups.
+## Local use
+Open `frontend/index.html` in a modern browser. Without an API URL, Watchly remains in local-only mode.

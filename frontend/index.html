@@ -345,8 +345,7 @@
       <!-- Separate medal and report navigation; keeps the clock area uncluttered -->
       <button id="toggleForestViewBtn" title="Open Medals & Achievements" class="px-3 py-1.5 rounded-full bg-zinc-950/90 border border-cyan-500/25 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-950/50 hover:border-cyan-400/60 transition flex items-center gap-1.5 shadow-[0_0_15px_rgba(25,212,247,0.12)]">
         <svg id="forestToggleIcon" class="w-3.5 h-3.5 text-[#19d4f7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M8 21h8M12 17v4M7 4h10l1 5a6 6 0 0 1-12 0l1-5z" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 7l1.2 2.2 2.5.4-1.8 1.8.4 2.5-2.3-1.2-2.3 1.2.4-2.5-1.8-1.8 2.5-.4L12 7z" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="8" r="5"/><path d="m9 12-1 9 4-2 4 2-1-9"/><path d="m12 5 1 2 2 .3-1.5 1.4.4 2L12 9.8l-1.9.9.4-2L9 7.3 11 7z" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span id="forestToggleLabel">Medals</span>
         <span id="forestCountBadge" class="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-[10px] font-mono-tech text-cyan-200">0</span>
@@ -2383,7 +2382,7 @@
       isForestViewOpen = false;
       blueprintForestView.classList.add('hidden');
       blueprintForestView.classList.remove('flex');
-      forestToggleLabel.textContent = 'League';
+      forestToggleLabel.textContent = 'Medals';
     }
 
     toggleForestViewBtn.addEventListener('click', () => {

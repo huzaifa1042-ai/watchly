@@ -91,9 +91,10 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.post('/api/auth/register', authLimiter, async (req, res) => {
-  const { username, password } = req.body || {};
-  if (!validUsername(username)) return res.status(400).json({ error: 'Username must be 3–20 characters: letters, numbers or underscore.' });
+  const { username: rawUsername, password } = req.body || {};
+  if (!validUsername(rawUsername)) return res.status(400).json({ error: 'Username must be 3–20 characters: letters, numbers or underscore.' });
   if (!validPassword(password)) return res.status(400).json({ error: 'Password must be 10–128 characters.' });
+  const username = rawUsername.toLowerCase();
   try {
     const hash = await bcrypt.hash(password, 12);
     const result = await pool.query(
@@ -110,8 +111,9 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 });
 
 app.post('/api/auth/login', authLimiter, async (req, res) => {
-  const { username, password } = req.body || {};
-  if (typeof username !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'Enter your username and password.' });
+  const { username: rawUsername, password } = req.body || {};
+  if (typeof rawUsername !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'Enter your username and password.' });
+  const username = rawUsername.trim().toLowerCase();
   try {
     const result = await pool.query('SELECT id, username, password_hash FROM users WHERE username = $1', [username]);
     const user = result.rows[0];

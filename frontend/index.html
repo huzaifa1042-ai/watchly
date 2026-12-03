@@ -283,6 +283,24 @@
     .tree-float {
       animation: floatSlow 5.5s ease-in-out infinite;
     }
+    /* Command Centre navigation and dashboard shell */
+    #blueprintForestView { scroll-behavior:smooth; }
+    .cc-shell { width:100%; max-width:1180px; margin:0 auto; }
+    .cc-sidebar { position:fixed; z-index:25; top:50%; left:max(18px,calc((100vw - 1180px)/2 - 88px)); transform:translateY(-50%); width:68px; padding:10px 8px; border:1px solid rgba(34,211,238,.18); border-radius:22px; background:rgba(5,13,23,.88); backdrop-filter:blur(18px); box-shadow:0 18px 55px rgba(0,0,0,.45),0 0 28px rgba(34,211,238,.06); display:flex; flex-direction:column; gap:7px; }
+    .cc-nav-btn { min-height:54px; width:100%; border:1px solid transparent; border-radius:15px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#8294a8; background:transparent; transition:all .2s ease; cursor:pointer; }
+    .cc-nav-btn .cc-nav-icon { font-size:18px; line-height:1; }
+    .cc-nav-btn .cc-nav-label { font-size:8px; letter-spacing:.07em; text-transform:uppercase; font-weight:700; }
+    .cc-nav-btn:hover { color:#d8f8ff; background:rgba(34,211,238,.07); border-color:rgba(34,211,238,.13); }
+    .cc-nav-btn.active { color:#b9f5ff; background:linear-gradient(145deg,rgba(8,145,178,.24),rgba(14,116,144,.08)); border-color:rgba(34,211,238,.38); box-shadow:inset 0 0 18px rgba(34,211,238,.07),0 0 18px rgba(34,211,238,.08); }
+    .cc-section { scroll-margin-top:26px; }
+    .cc-rank-card { background:radial-gradient(circle at 85% 0%,rgba(34,211,238,.12),transparent 38%),linear-gradient(145deg,#101e2c,#09121d); }
+    @media(max-width:767px) {
+      #blueprintForestView { padding:68px 12px 92px; }
+      .cc-sidebar { top:auto; left:10px; right:10px; bottom:10px; transform:none; width:auto; padding:6px; border-radius:18px; flex-direction:row; justify-content:space-around; gap:3px; }
+      .cc-nav-btn { min-height:48px; flex:1; border-radius:12px; }
+      .cc-nav-btn .cc-nav-icon { font-size:16px; }
+      .cc-nav-btn .cc-nav-label { font-size:7px; }
+    }
   </style>
 </head>
 <body class="bg-black min-h-screen w-full flex items-center justify-center relative selection:bg-cyan-500/30">
@@ -507,7 +525,15 @@
        SECONDARY VIEW: BLUEPRINT MONOTONE NEON FOREST (Swipe or Button)
        ===================================================================== -->
   <section id="blueprintForestView" class="blueprint-grid-bg fixed inset-0 z-20 hidden flex-col overflow-y-auto pt-16 pb-10 px-4 sm:px-8">
-    <div class="max-w-5xl w-full mx-auto flex-1 flex flex-col">
+    <div class="cc-shell w-full flex-1 flex flex-col">
+      <nav class="cc-sidebar" aria-label="Command Centre sections">
+        <button class="cc-nav-btn active" type="button" data-cc-target="cc-overview" title="Overview"><span class="cc-nav-icon">⌂</span><span class="cc-nav-label">Overview</span></button>
+        <button class="cc-nav-btn" type="button" data-cc-target="cc-ranks" title="Ranks"><span class="cc-nav-icon">♜</span><span class="cc-nav-label">Ranks</span></button>
+        <button class="cc-nav-btn" type="button" data-cc-target="cc-reports" title="Reports"><span class="cc-nav-icon">▤</span><span class="cc-nav-label">Reports</span></button>
+        <button class="cc-nav-btn" type="button" data-cc-target="cc-progression" title="Progression"><span class="cc-nav-icon">↗</span><span class="cc-nav-label">Progress</span></button>
+        <button class="cc-nav-btn" type="button" data-cc-target="cc-medals" title="Medals"><span class="cc-nav-icon">✧</span><span class="cc-nav-label">Medals</span></button>
+        <button class="cc-nav-btn" type="button" data-cc-target="cc-leaderboard" title="Leaderboard"><span class="cc-nav-icon">♛</span><span class="cc-nav-label">Board</span></button>
+      </nav>
       <!-- Blueprint Header -->
       <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-cyan-500/20">
         <div>
@@ -530,7 +556,7 @@
       </div>
 
       <!-- The League: personal progress and global standing -->
-      <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-3.5 mb-5">
+      <div id="cc-overview" class="cc-section grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-3.5 mb-5">
         <div class="rounded-3xl bg-[#0a1420]/95 border border-cyan-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
           <div class="flex items-center justify-between gap-3 mb-4"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-cyan-300">Your Watchly Profile</div><div class="text-lg font-extrabold text-white mt-0.5">Personal Standing</div></div><div class="text-right"><div id="leagueLevel" class="text-2xl font-black text-cyan-200">LVL 1</div><div class="text-[9px] font-mono-tech text-slate-500 uppercase">Study Level</div></div></div>
           <div class="grid grid-cols-3 gap-2 mb-4">
@@ -544,14 +570,14 @@
           <div class="flex items-center justify-between mt-3 text-xs"><span class="text-slate-400">Equipped title</span><strong id="leagueEquippedTitle" class="text-cyan-200">Rookie Scholar</strong></div>
           <p class="text-[9px] text-slate-500 mt-2">Score is calculated from saved study minutes on this device. Global standings use synced account totals.</p>
         </div>
-        <div class="rounded-3xl bg-[#0a1420]/95 border border-indigo-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
+        <div id="cc-leaderboard" class="cc-section rounded-3xl bg-[#0a1420]/95 border border-indigo-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
           <div class="flex items-center justify-between gap-3 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-indigo-300">Live standings</div><div class="text-lg font-extrabold text-white mt-0.5">Global Leaderboard</div></div><span class="text-[9px] font-mono-tech text-slate-500">SYNCED USERS</span></div>
           <div id="leagueLeaderboardStatus" class="text-[10px] text-slate-500 mb-2">Connect an account and sync study data to appear here.</div>
           <div id="leagueLeaderboardRows" class="space-y-2 max-h-48 overflow-y-auto"></div>
           <button id="leagueOpenLeaderboardBtn" type="button" class="mt-3 text-[10px] font-semibold text-indigo-300 hover:text-white transition">Open full leaderboard →</button>
         </div>
       </div>
-      <div class="rounded-3xl bg-gradient-to-br from-[#101d2b] to-[#0a1420] border border-cyan-300/15 p-4 sm:p-5 mb-5 shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
+      <div id="cc-reports" class="cc-section rounded-3xl bg-gradient-to-br from-[#101d2b] to-[#0a1420] border border-cyan-300/15 p-4 sm:p-5 mb-5 shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-300">WEEKLY DEBRIEF · LAST 7 DAYS</div><div class="text-lg font-extrabold text-white mt-0.5">Your Operations Summary</div><p class="text-[10px] text-slate-400 mt-1">A calm review of your effort — no penalties for taking a break.</p></div><div class="text-3xl" aria-hidden="true">▥</div></div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div class="rounded-2xl bg-white/[.04] border border-white/[.06] p-3"><div class="text-[9px] uppercase tracking-wider text-slate-500">Study time</div><div id="weeklyStudyHours" class="text-xl font-black text-cyan-200 mt-1">0.0h</div></div>
@@ -571,14 +597,33 @@
         <div id="leagueJournalEntries" class="mt-3 space-y-2"></div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-400/70">Collect · Unlock · Equip</div><div class="text-sm font-bold text-white">Medals & Achievement Titles</div></div><span id="achievementCollectionCount" class="text-[9px] font-mono-tech text-cyan-200">0 / 12 UNLOCKED</span></div>
+      <section id="cc-ranks" class="cc-section cc-rank-card rounded-3xl border border-cyan-300/20 p-4 sm:p-5 mb-5 shadow-[0_18px_45px_rgba(0,0,0,.32)]">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div><div class="text-[10px] font-mono-tech uppercase tracking-[.2em] text-cyan-300">PERSONNEL CLASSIFICATION</div><h2 class="text-lg font-extrabold text-white mt-1">Rank & Level</h2><p class="text-[10px] text-slate-400 mt-1">Levels reward steady progress. Ranks recognise long-term commitment.</p></div>
+          <div class="text-right"><div id="ccCurrentRank" class="text-2xl font-black text-cyan-100">RECRUIT</div><div id="ccCurrentLevel" class="text-[10px] font-mono-tech text-slate-400 mt-1">LEVEL 1</div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-black/20 border border-white/[.07] p-3"><div class="flex justify-between text-[10px] text-slate-400 mb-2"><span>Next rank requirements</span><span id="ccRankPercent" class="text-cyan-200">0%</span></div><div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="ccRankBar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-teal-200" style="width:0%"></div></div><p id="ccRankNextText" class="text-[10px] text-slate-300 mt-2">Your next milestone will appear here.</p></div>
+          <div class="rounded-2xl bg-black/20 border border-white/[.07] p-3"><div class="text-[10px] uppercase tracking-wider text-slate-500">Level experience</div><div id="ccLevelXp" class="text-lg font-bold text-white mt-1">0 / 350 XP</div><div class="h-2 rounded-full bg-slate-800 overflow-hidden mt-2"><div id="ccLevelBar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-300" style="width:0%"></div></div></div>
+        </div>
+      </section>
+      <section id="cc-progression" class="cc-section rounded-3xl bg-[#0a1420]/95 border border-indigo-300/15 p-4 sm:p-5 mb-5 shadow-[0_18px_45px_rgba(0,0,0,.3)]">
+        <div class="flex items-center justify-between gap-3 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[.18em] text-indigo-300">ACADEMIC INTELLIGENCE</div><h2 class="text-lg font-extrabold text-white mt-1">Study Progression</h2></div><span class="text-xl">⌁</span></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+          <div class="rounded-2xl bg-white/[.035] border border-white/[.06] p-3"><div class="text-[9px] text-slate-500 uppercase">Study days</div><div id="ccStudyDays" class="text-lg font-bold text-white mt-1">0</div></div>
+          <div class="rounded-2xl bg-white/[.035] border border-white/[.06] p-3"><div class="text-[9px] text-slate-500 uppercase">Completed targets</div><div id="ccTargets" class="text-lg font-bold text-cyan-200 mt-1">0</div></div>
+          <div class="rounded-2xl bg-white/[.035] border border-white/[.06] p-3 col-span-2 sm:col-span-1"><div class="text-[9px] text-slate-500 uppercase">Logged sessions</div><div id="ccSessions" class="text-lg font-bold text-emerald-200 mt-1">0</div></div>
+        </div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div>
+      </section>
       <!-- Achievement collection status -->
-      <div id="forestInspector" class="mb-5 px-4 py-2.5 rounded-2xl bg-[#07111d]/90 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-cyan-200">
+      <div id="forestInspector" class="cc-section mb-5" data-cc-medals="true" px-4 py-2.5 rounded-2xl bg-[#07111d]/90 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-cyan-200">
         <span id="forestInspectorText">Select an unlocked medal to equip its achievement title</span>
         <span id="forestTotalSpecs" class="text-slate-400">MEDALS: 0 / 12</span>
       </div>
 
       <!-- Neon medal and title collection -->
-      <div id="forestGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
+      <div id="forestGrid" class="cc-section grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4"></div>
     </div>
   </section>
 
@@ -2160,6 +2205,35 @@
         if (el) el.textContent = value;
       };
       setText('leagueLevel', 'LVL ' + level);
+      setText('ccCurrentRank',rank.name.toUpperCase());
+      setText('ccCurrentLevel','LEVEL '+level);
+      setText('ccLevelXp',xp+' / 350 XP');
+      const levelPct=Math.round(xp/350*100);
+      const levelBar=document.getElementById('ccLevelBar');if(levelBar)levelBar.style.width=levelPct+'%';
+      const rankReq=[rank.hours,rank.days,rank.targets];
+      const rankNext=[nextRank.hours,nextRank.days,nextRank.targets];
+      const rankProgress=rankIndex===ladder.length-1?100:Math.round((Math.min(totalMinutes/60,nextRank.hours)/Math.max(1,nextRank.hours)+Math.min(studyDays,nextRank.days)/Math.max(1,nextRank.days)+Math.min(targets,nextRank.targets)/Math.max(1,nextRank.targets))/3*100);
+      setText('ccRankPercent',rankProgress+'%');
+      const rankBar=document.getElementById('ccRankBar');if(rankBar)rankBar.style.width=rankProgress+'%';
+      setText('ccRankNextText',rankIndex===ladder.length-1?'You have reached the highest current rank.':nextRank.name+': '+Math.max(0,nextRank.hours-totalMinutes/60).toFixed(1)+'h, '+Math.max(0,nextRank.days-studyDays)+' study days and '+Math.max(0,nextRank.targets-targets)+' target sets remaining.');
+      setText('ccStudyDays',studyDays);
+      setText('ccTargets',targets);
+      setText('ccSessions',(state.sessionHistory||[]).length);
+      const subjectHost=document.getElementById('ccSubjectProgress');
+      if(subjectHost){
+        const entries=Object.entries(state.totalSubjectMinutes||{}).filter(([,m])=>Number(m)>0).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,6);
+        subjectHost.innerHTML='';
+        if(!entries.length)subjectHost.innerHTML='<p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p>';
+        entries.forEach(([id,minutes])=>{
+          const row=document.createElement('div');row.className='flex items-center gap-3';
+          const name=document.createElement('span');name.className='w-28 shrink-0 text-[10px] text-slate-300 truncate';name.textContent=(typeof getSubjectMeta==='function'?(getSubjectMeta(id)?.name||id):id);
+          const track=document.createElement('div');track.className='h-2 flex-1 rounded-full bg-slate-800 overflow-hidden';
+          const fill=document.createElement('div');fill.className='h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-300';fill.style.width=Math.max(2,Number(minutes)/Math.max(1,Number(entries[0][1]))*100)+'%';track.appendChild(fill);
+          const value=document.createElement('span');value.className='w-12 text-right text-[10px] font-mono-tech text-cyan-200';value.textContent=(Number(minutes)/60).toFixed(1)+'h';
+          row.append(name,track,value);subjectHost.appendChild(row);
+        });
+      }
+
       setText('leagueRank', rank.name);
       setText('leagueRankProgress', rankIndex===ladder.length-1 ? 'Top rank achieved' : (totalMinutes/60).toFixed(1)+' / '+nextRank.hours+'h · '+studyDays+' / '+nextRank.days+' study days · '+targets+' / '+nextRank.targets+' targets');
       setText('leagueTotalHours', (totalMinutes / 60).toFixed(1));
@@ -2404,6 +2478,20 @@
       updateForestBadge();
     }
 
+    const ccNavButtons = Array.from(document.querySelectorAll('.cc-nav-btn'));
+    ccNavButtons.forEach(button => button.addEventListener('click', () => {
+      const target = document.getElementById(button.dataset.ccTarget);
+      if (target) target.scrollIntoView({behavior:'smooth',block:'start'});
+      ccNavButtons.forEach(item => item.classList.toggle('active',item===button));
+      if(button.dataset.ccTarget==='cc-reports') document.getElementById('openStudyReportBtn')?.focus({preventScroll:true});
+    }));
+    const ccObserver = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+      if(!visible)return;
+      const active=ccNavButtons.find(button=>button.dataset.ccTarget===visible.target.id || (visible.target.id==='forestGrid'&&button.dataset.ccTarget==='cc-medals'));
+      if(active)ccNavButtons.forEach(button=>button.classList.toggle('active',button===active));
+    },{root:null,rootMargin:'-18% 0px -65% 0px',threshold:[0,.15,.35]});
+    ['cc-overview','cc-ranks','cc-reports','cc-progression','forestInspector','cc-leaderboard'].forEach(id=>{const el=document.getElementById(id);if(el)ccObserver.observe(el);});
     function openForestView() {
       isForestViewOpen = true;
       renderBlueprintForest();

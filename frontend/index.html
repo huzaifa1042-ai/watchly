@@ -651,6 +651,11 @@
           <div id="ccMonthlyCalendar" class="grid grid-cols-7 gap-1.5"></div>
           <p id="ccMonthInsight" class="text-[10px] text-slate-400 mt-3">Your monthly study rhythm will appear here.</p>
         </div>
+        <div class="rounded-2xl bg-black/20 border border-white/[.06] p-3 mb-4">
+          <div class="text-[10px] uppercase tracking-wider text-cyan-300 mb-3">12-week activity heatmap</div>
+          <div id="ccWeeklyHeatmap" class="grid grid-cols-12 gap-1"></div>
+          <p class="text-[9px] text-slate-500 mt-2">Each column represents one week. Brighter days mean more focused study time.</p>
+        </div>
         <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div>
         <div class="mt-4 rounded-2xl bg-black/20 border border-white/[.06] p-3">
           <div class="text-[10px] uppercase tracking-wider text-indigo-300 mb-3">Recent focus log</div>
@@ -2294,6 +2299,20 @@
           calendar.appendChild(cell);
         });
       }
+      const heatmap=document.getElementById('ccWeeklyHeatmap');
+      if(heatmap){
+        heatmap.innerHTML='';
+        const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-83);
+        const maxDaily=Math.max(60,...Array.from({length:84},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);return Number(daily[toDateKey(day)])||0;}));
+        for(let i=0;i<84;i++){
+          const day=new Date(start);day.setDate(start.getDate()+i);
+          const minutes=Number(daily[toDateKey(day)])||0;
+          const cell=document.createElement('div');
+          cell.className='aspect-square rounded-[3px] '+(minutes<=0?'bg-slate-800/80':minutes<maxDaily*.25?'bg-cyan-950':minutes<maxDaily*.5?'bg-cyan-800':minutes<maxDaily*.75?'bg-cyan-600':'bg-cyan-300');
+          cell.title=day.toLocaleDateString([], {month:'short',day:'numeric'})+' · '+(minutes/60).toFixed(1)+'h';
+          heatmap.appendChild(cell);
+        }
+      }
       const monthActive=Object.keys(daily).filter(key=>key.startsWith(monthNow.getFullYear()+'-'+String(monthNow.getMonth()+1).padStart(2,'0'))&&Number(daily[key])>0).length;
       const monthMinutes=Object.entries(daily).filter(([key,value])=>key.startsWith(monthNow.getFullYear()+'-'+String(monthNow.getMonth()+1).padStart(2,'0'))).reduce((sum,[,value])=>sum+(Number(value)||0),0);
       setText('ccMonthInsight',monthActive+' active days · '+(monthMinutes/60).toFixed(1)+' focused hours this month. Every study day counts.');
@@ -2305,7 +2324,7 @@
         recent.forEach(item=>{
           const row=document.createElement('div');row.className='flex items-center justify-between gap-3 border-b border-white/[.05] pb-2 last:border-0';
           const left=document.createElement('div');left.className='min-w-0';
-          const name=document.createElement('div');name.className='text-[10px] text-slate-200 truncate';name.textContent=item.subjectName||item.subject||'Focus session';
+          const name=document.createElement('div');name.className='text-[10px] text-slate-200 truncate';name.textContent=item.subjectName||(typeof getSubjectMeta==='function'?(getSubjectMeta(item.subjectId)?.name||item.subjectId):item.subjectId)||'Focus session';
           const date=document.createElement('div');date.className='text-[9px] text-slate-500';date.textContent=item.startedAt?new Date(item.startedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'Date unavailable';
           const value=document.createElement('div');value.className='text-[10px] text-cyan-200 font-mono-tech whitespace-nowrap';value.textContent=(Number(item.minutes)||0)+' min · '+(Number(item.xp)||0)+' XP';
           left.append(name,date);row.append(left,value);recentHost.appendChild(row);

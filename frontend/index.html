@@ -311,6 +311,13 @@
     .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
     .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
     .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
+    .leaderboard-podium{min-width:0;min-height:142px;padding:12px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(148,163,184,.18);border-radius:18px;background:linear-gradient(155deg,rgba(15,30,46,.96),rgba(5,12,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+    .leaderboard-podium.rank-1{min-height:166px;border-color:rgba(250,204,21,.55);background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.18),transparent 60%),linear-gradient(155deg,#292719,#0b1420);box-shadow:0 0 24px rgba(250,204,21,.09),inset 0 1px 0 rgba(255,255,255,.08)}
+    .leaderboard-podium.rank-2{border-color:rgba(203,213,225,.38)}.leaderboard-podium.rank-3{border-color:rgba(180,83,9,.42)}
+    .leaderboard-medal{font-size:27px;line-height:1;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+    .leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(148,163,184,.12);border-radius:14px;background:linear-gradient(100deg,rgba(15,27,41,.9),rgba(7,14,24,.9))}
+    .leaderboard-rank{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(34,211,238,.08);color:#67e8f9;font:700 11px 'JetBrains Mono',monospace}
+
     @media(max-width:560px) {
       #blueprintForestView { padding:68px 12px 22px; }
       .cc-shell { padding:0 0 100px; }
@@ -1018,14 +1025,9 @@
         </div>
         <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <p id="leaderboardStatus" class="text-xs text-slate-400 mb-3">Local squad board · works without an API on this browser.</p>
-      <div class="rounded-xl border border-cyan-400/15 bg-cyan-400/[.04] p-3 mb-3">
-        <div class="text-[10px] uppercase tracking-wider text-cyan-300 mb-2">Squad members</div>
-        <form id="localSquadForm" class="flex gap-2"><input id="localSquadName" maxlength="20" autocomplete="off" placeholder="Add your name or friend" class="min-w-0 flex-1 rounded-lg bg-slate-950/70 border border-slate-700 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"><button class="px-3 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-xs font-semibold" type="submit">Add</button></form>
-        <div class="mt-2 flex items-center gap-2"><label for="localSquadActive" class="text-[10px] text-slate-400">Studying as</label><select id="localSquadActive" class="min-w-0 flex-1 rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white"><option value="">Personal stats only</option></select></div>
-      </div>
-      <div id="leaderboardRows" class="space-y-2"></div>
-      <p class="text-[9px] text-slate-500 mt-3">Local squad scores are stored in this browser. To compete across separate devices, Watchly needs an online shared server.</p>
+      <p id="leaderboardStatus" class="text-xs text-slate-400 mb-3">Global standings · synced accounts</p>
+      <div id="leaderboardRows" class="space-y-3"></div>
+      <div class="flex gap-2 mt-4"><button id="leaderboardAccountBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200">Account · Sign in / Sync</button><button id="leaderboardRefreshBtn" type="button" class="px-3 py-2 rounded-full bg-white/[.05] border border-white/[.08] text-[10px] font-semibold text-slate-300">Refresh</button></div>
     </div>
   </div>
 
@@ -2022,8 +2024,6 @@
 
       // Daily heatmap total
       state.dailyMinutes[todayKey] = Number(((state.dailyMinutes[todayKey] || 0) + minutes).toFixed(2));
-      const squadMember = (state.localSquadMembers || []).find(member => member.id === state.localSquadActiveId);
-      if (squadMember) { squadMember.minutes = Number(((Number(squadMember.minutes) || 0) + minutes).toFixed(2)); squadMember.sessions = (Number(squadMember.sessions) || 0) + 1; squadMember.updatedAt = new Date().toISOString(); }
 
       // All-time subject total
       state.totalSubjectMinutes[subjId] = Number(((state.totalSubjectMinutes[subjId] || 0) + minutes).toFixed(2));
@@ -2591,34 +2591,7 @@
       const status = document.getElementById('leagueLeaderboardStatus');
       if (!rows || !status) return;
       rows.innerHTML = '';
-      if (!cloudApiBase) {
-        status.textContent = 'Global ranking appears after a server is connected and study data is synced.';
-        return;
-      }
-      status.textContent = 'Loading synced study totals…';
-      cloudRequest('/api/leaderboard').then(result => {
-        rows.innerHTML = '';
-        const entries = Array.isArray(result.entries) ? result.entries : [];
-        if (!entries.length) {
-          status.textContent = 'No accounts have synced study data yet. Tap Account · Sign in / Sync, create your account, then sync this device.';
-          return;
-        }
-        status.textContent = 'Ranked by total synced study hours.';
-        entries.slice(0, 5).forEach((entry, index) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2 rounded-xl bg-white/[0.035] border border-white/[0.06] px-3 py-2';
-          const name = document.createElement('span');
-          name.className = 'text-[11px] text-slate-200 font-semibold truncate';
-          name.textContent = (index + 1) + '. ' + entry.username;
-          const hours = document.createElement('span');
-          hours.className = 'text-[10px] font-mono-tech text-cyan-200 shrink-0';
-          hours.textContent = Number(entry.hours || 0).toFixed(1) + ' h';
-          row.append(name, hours);
-          rows.appendChild(row);
-        });
-      }).catch(() => {
-        status.textContent = 'Leaderboard could not be loaded. Try syncing again.';
-      });
+      loadGlobalLeaderboard();
     }
 
     const ACHIEVEMENTS = [
@@ -3340,61 +3313,47 @@
       }
     }
 
-    function renderLocalSquadLeaderboard() {
-      const members = Array.isArray(state.localSquadMembers) ? state.localSquadMembers : [];
-      const selector = document.getElementById('localSquadActive');
-      if (selector) {
-        const selected = state.localSquadActiveId || '';
-        selector.innerHTML = '<option value="">Personal stats only</option>';
-        members.forEach(member => { const option = document.createElement('option'); option.value = member.id; option.textContent = member.name; selector.appendChild(option); });
-        selector.value = members.some(member => member.id === selected) ? selected : '';
-      }
-      leaderboardRows.innerHTML = '';
-      const ranked = members.slice().sort((a,b)=>(Number(b.minutes)||0)-(Number(a.minutes)||0));
-      if (!ranked.length) { leaderboardStatus.textContent = 'Add yourself and your friend to create your local squad. Choose who is studying before starting a focus session.'; return; }
-      leaderboardStatus.textContent = cloudApiBase ? 'Local squad · cloud leaderboard can also be loaded when signed in.' : 'Local squad board · scores update after each completed focus session.';
-      ranked.forEach((member,index) => {
-        const row=document.createElement('div'); row.className='flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0b131e] border '+(member.id===state.localSquadActiveId?'border-cyan-400/40':'border-slate-800');
-        const left=document.createElement('div'); left.className='min-w-0';
-        const name=document.createElement('div'); name.className='text-xs font-semibold text-slate-200 truncate'; name.textContent=(index===0?'♛ ':'')+(index+1)+'. '+member.name+(member.id===state.localSquadActiveId?' · ACTIVE':'');
-        const meta=document.createElement('div'); meta.className='text-[9px] text-slate-500 mt-1'; meta.textContent=(Number(member.sessions)||0)+' completed sessions';
-        const hours=document.createElement('div'); hours.className='text-sm font-mono-tech text-cyan-300 shrink-0'; hours.textContent=((Number(member.minutes)||0)/60).toFixed(1)+' h';
-        left.append(name,meta); row.append(left,hours); leaderboardRows.appendChild(row);
-      });
+    function renderLeaderboardEntries(entries, host) {
+      host.innerHTML = ''; if (!entries.length) return;
+      const podium = document.createElement('div'); podium.className = 'grid grid-cols-3 gap-2 items-end mb-3';
+      entries.slice(0,3).forEach((entry,index) => {
+        const card=document.createElement('div'); card.className='leaderboard-podium rank-'+(index+1);
+        const medal=document.createElement('div'); medal.className='leaderboard-medal'; medal.textContent=['🥇','🥈','🥉'][index];
+        const place=document.createElement('div'); place.className='text-[10px] uppercase tracking-widest font-extrabold text-slate-300'; place.textContent=['1ST','2ND','3RD'][index];
+        const name=document.createElement('div'); name.className='text-xs font-extrabold text-white truncate w-full text-center mt-2'; name.textContent=entry.username;
+        const hours=document.createElement('div'); hours.className='text-lg font-mono-tech font-bold text-cyan-200 mt-2'; hours.textContent=Number(entry.hours||0).toFixed(1)+'h';
+        const xp=document.createElement('div'); xp.className='text-[9px] text-violet-200 mt-1'; xp.textContent=Number(entry.xp||0).toLocaleString()+' XP';
+        const sessions=document.createElement('div'); sessions.className='text-[9px] text-slate-500 mt-1'; sessions.textContent=Number(entry.sessions||0)+' sessions';
+        card.append(medal,place,name,hours,xp,sessions); podium.appendChild(card);
+      }); host.appendChild(podium);
+      if(entries.length>3){const list=document.createElement('div');list.className='space-y-2';entries.slice(3).forEach((entry,offset)=>{
+        const row=document.createElement('div');row.className='leaderboard-row';
+        const rank=document.createElement('div');rank.className='leaderboard-rank';rank.textContent=String(offset+4).padStart(2,'0');
+        const identity=document.createElement('div');identity.className='min-w-0 flex-1';
+        const name=document.createElement('div');name.className='text-xs font-bold text-slate-100 truncate';name.textContent=entry.username;
+        const meta=document.createElement('div');meta.className='text-[9px] text-slate-500 mt-1';meta.textContent=Number(entry.sessions||0)+' completed sessions';identity.append(name,meta);
+        const scores=document.createElement('div');scores.className='text-right shrink-0';
+        const hours=document.createElement('div');hours.className='text-sm font-mono-tech font-bold text-cyan-200';hours.textContent=Number(entry.hours||0).toFixed(1)+' h';
+        const xp=document.createElement('div');xp.className='text-[9px] font-mono-tech text-violet-300 mt-0.5';xp.textContent=Number(entry.xp||0).toLocaleString()+' XP';
+        scores.append(hours,xp);row.append(rank,identity,scores);list.appendChild(row);
+      });host.appendChild(list);}
     }
-
-    document.getElementById('localSquadForm').addEventListener('submit', event => {
-      event.preventDefault();
-      const input=document.getElementById('localSquadName'); const name=input.value.trim();
-      if(!name) return;
-      if((state.localSquadMembers||[]).some(member=>member.name.toLowerCase()===name.toLowerCase())) { leaderboardStatus.textContent='That squad name already exists.'; return; }
-      const member={id:'squad-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),name,minutes:0,sessions:0,createdAt:new Date().toISOString()};
-      state.localSquadMembers=(state.localSquadMembers||[]).concat(member);
-      if(!state.localSquadActiveId) state.localSquadActiveId=member.id;
-      saveState(); input.value=''; renderLocalSquadLeaderboard();
-    });
-    document.getElementById('localSquadActive').addEventListener('change', event => {
-      state.localSquadActiveId=event.target.value || ''; saveState(); renderLocalSquadLeaderboard();
-    });
-
-    async function loadGlobalLeaderboard() {
-      renderLocalSquadLeaderboard();
-      if (!cloudApiBase) return;
-      try {
-        const result = await cloudRequest('/api/leaderboard');
-        if (!result.entries?.length) return;
-        const heading=document.createElement('div'); heading.className='text-[10px] uppercase tracking-wider text-indigo-300 mt-4 mb-2'; heading.textContent='GLOBAL BOARD · SYNCED ACCOUNTS'; leaderboardRows.appendChild(heading);
-        result.entries.forEach((entry,index)=>{ const row=document.createElement('div'); row.className='flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0b131e] border border-indigo-500/20'; const name=document.createElement('span'); name.className='text-xs font-semibold text-slate-200 truncate'; name.textContent=(index+1)+'. '+entry.username; const hours=document.createElement('span'); hours.className='text-xs font-mono-tech text-indigo-300 shrink-0'; hours.textContent=Number(entry.hours).toFixed(1)+' h'; row.append(name,hours); leaderboardRows.appendChild(row); });
-      } catch(error) { leaderboardStatus.textContent='Local squad is working. Global board unavailable: '+error.message; }
+    async function loadGlobalLeaderboard(){
+      leaderboardRows.innerHTML='';leaderboardStatus.textContent='Loading global standings…';
+      const ccStatus=document.getElementById('leagueLeaderboardStatus'),ccRows=document.getElementById('leagueLeaderboardRows');
+      if(ccStatus)ccStatus.textContent='Loading global standings…';if(ccRows)ccRows.innerHTML='';
+      if(!cloudApiBase){leaderboardStatus.textContent='Cloud server is not configured.';if(ccStatus)ccStatus.textContent='Cloud server is not configured.';return;}
+      try{const result=await cloudRequest('/api/leaderboard');const entries=Array.isArray(result.entries)?result.entries:[];
+        if(!entries.length){leaderboardStatus.textContent='No study accounts have synced yet. Sign in and sync to appear here.';if(ccStatus)ccStatus.textContent='No synced accounts yet. Sign in and sync to join.';return;}
+        leaderboardStatus.textContent='Ranked by total synced study hours · XP and sessions shown as supporting stats.';renderLeaderboardEntries(entries,leaderboardRows);
+        if(ccRows){renderLeaderboardEntries(entries.slice(0,5),ccRows);if(ccStatus)ccStatus.textContent='Top '+Math.min(5,entries.length)+' of '+entries.length+' synced accounts';}
+      }catch(error){leaderboardStatus.textContent='Could not load global standings: '+error.message;if(ccStatus)ccStatus.textContent='Leaderboard unavailable. Try refreshing.';}
     }
-
+    document.getElementById('leaderboardAccountBtn')?.addEventListener('click',openAccountModal);
+    document.getElementById('leaderboardRefreshBtn')?.addEventListener('click',loadGlobalLeaderboard);
     document.getElementById('openAccountBtn').addEventListener('click', openAccountModal);
     document.getElementById('ccAccountSyncBtn')?.addEventListener('click', openAccountModal);
-    document.getElementById('ccRefreshLeaderboardBtn')?.addEventListener('click', () => {
-      const status = document.getElementById('leagueLeaderboardStatus');
-      if (status) status.textContent = 'Refreshing global standings…';
-      loadGlobalLeaderboard();
-    });
+    document.getElementById('ccRefreshLeaderboardBtn')?.addEventListener('click', loadGlobalLeaderboard);
     document.getElementById('closeAccountBtn').addEventListener('click', closeAccountModal);
     document.getElementById('loginAccountBtn').addEventListener('click', () => authenticateAccount('login'));
     document.getElementById('registerAccountBtn').addEventListener('click', () => authenticateAccount('register'));
@@ -3687,8 +3646,6 @@
         searchSuggestionsDropdown.classList.add('hidden');
         return;
       }
-      return; // Search temporarily disabled until its service is ready.
-
       const matches = MEDICAL_KNOWLEDGE.filter(item =>
         item.term.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
@@ -3753,7 +3710,6 @@
     }
 
     async function executeSearch(queryText) {
-      return; // Search temporarily disabled.
       const q = (queryText || '').trim();
       if (!q) return;
       searchSuggestionsDropdown.classList.add('hidden');
@@ -3791,7 +3747,7 @@
           answerSourceBadge.textContent = 'SEARCH UNAVAILABLE';
           answerConciseText.textContent = error.message || 'Could not reach Watchly search. Please try again.';
           answerFlowSteps.innerHTML = '';
-          answerKeyTakeaway.textContent = 'Check the Watchly server connection and its GEMINI_API_KEY setting.';
+          answerKeyTakeaway.textContent = 'If the server is online but search is not configured, add GEMINI_API_KEY to the Watchly service environment on Render.';
           return;
         }
       }
@@ -3837,11 +3793,11 @@
       searchAnswerPanel.classList.remove('hidden');
     }
 
-    smartSearchInput.disabled = true;
-    smartSearchInput.placeholder = 'Medical search temporarily unavailable';
-    smartSearchInput.title = 'Search will be re-enabled later';
-    smartSearchInput.classList.add('opacity-50', 'cursor-not-allowed');
-    clearSearchBtn.disabled = true;
+    smartSearchInput.disabled = false;
+    smartSearchInput.placeholder = 'Search medical terms, mechanisms...';
+    smartSearchInput.title = 'Search medical concepts with Watchly AI';
+    smartSearchInput.classList.remove('opacity-50', 'cursor-not-allowed');
+    clearSearchBtn.disabled = false;
     smartSearchInput.addEventListener('input', (e) => renderSearchSuggestions(e.target.value));
     smartSearchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -3889,7 +3845,7 @@
       }
 
       // Keep search out of The League, Stats and Settings.
-      if (isEditable || modalOpen || isForestViewOpen || smartSearchInput.disabled) return;
+      if (isEditable || modalOpen || isForestViewOpen) return;
       if (e.key.length !== 1 || e.key === ' ') return;
 
       // Only hijack ordinary printable typing; preserve browser shortcuts/navigation.

@@ -299,11 +299,18 @@
     .cc-rank-tier { position:relative; overflow:hidden; border:1px solid rgba(148,163,184,.13); background:linear-gradient(145deg,rgba(15,29,43,.92),rgba(7,15,25,.92)); border-radius:18px; padding:13px; }
     .cc-rank-tier.current { border-color:rgba(34,211,238,.55); box-shadow:0 0 24px rgba(34,211,238,.1),inset 0 0 22px rgba(34,211,238,.05); }
     .cc-rank-tier.unlocked:not(.current) { border-color:rgba(45,212,191,.28); }
-    .cc-rank-emblem { width:42px;height:42px;display:grid;place-items:center;border-radius:14px;font-size:22px;background:radial-gradient(circle,rgba(34,211,238,.2),rgba(15,23,42,.8));border:1px solid rgba(34,211,238,.22); }
-    .cc-rank-tier.locked .cc-rank-emblem { filter:grayscale(1); opacity:.55; }
-    .cc-rank-tier-name { color:#e2f8ff;font-size:12px;font-weight:800;letter-spacing:.04em; }
+    .cc-rank-emblem { width:58px;height:66px;display:grid;place-items:center;filter:drop-shadow(0 5px 12px rgba(34,211,238,.14)); }
+    .cc-rank-emblem svg { width:100%;height:100%;overflow:visible; }
+    .cc-rank-tier.locked .cc-rank-emblem { filter:grayscale(1); opacity:.38; }
+    .cc-rank-tier.current .cc-rank-emblem { filter:drop-shadow(0 0 13px rgba(34,211,238,.4)); }
+    .cc-rank-current-emblem { width:74px;height:86px;filter:drop-shadow(0 0 18px rgba(34,211,238,.28)); }
+    .cc-rank-current-emblem svg { width:100%;height:100%; }
+    .cc-rank-tier-name { color:#e2f8ff;font-size:13px;font-weight:850;letter-spacing:.04em; }
     .cc-rank-tier-req { color:#8fa2b8;font-size:10px;line-height:1.6;margin-top:7px; }
     .cc-rank-tier-status { font-size:8px;letter-spacing:.12em;font-weight:800;color:#67e8f9; }
+    .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
+    .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
+    .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
     @media(max-width:560px) {
       #blueprintForestView { padding:68px 12px 22px; }
       .cc-shell { padding:0 0 100px; }
@@ -612,7 +619,7 @@
       <section id="cc-ranks" class="cc-section cc-rank-card rounded-3xl border border-cyan-300/20 p-4 sm:p-5 mb-5 shadow-[0_18px_45px_rgba(0,0,0,.32)]">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div><div class="text-[10px] font-mono-tech uppercase tracking-[.2em] text-cyan-300">PERSONNEL CLASSIFICATION</div><h2 class="text-lg font-extrabold text-white mt-1">Rank & Level</h2><p class="text-[10px] text-slate-400 mt-1">Levels reward steady progress. Ranks recognise long-term commitment.</p></div>
-          <div class="text-right"><div id="ccCurrentRank" class="text-2xl font-black text-cyan-100">RECRUIT</div><div id="ccCurrentLevel" class="text-[10px] font-mono-tech text-slate-400 mt-1">LEVEL 1</div></div>
+          <div class="flex items-center gap-3"><div id="ccCurrentEmblem" class="cc-rank-current-emblem" aria-hidden="true"></div><div class="text-right"><div id="ccCurrentRank" class="text-2xl font-black text-cyan-100">RECRUIT</div><div id="ccCurrentLevel" class="text-[10px] font-mono-tech text-slate-400 mt-1">LEVEL 1</div></div></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="rounded-2xl bg-black/20 border border-white/[.07] p-3"><div class="flex justify-between text-[10px] text-slate-400 mb-2"><span>Next rank requirements</span><span id="ccRankPercent" class="text-cyan-200">0%</span></div><div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="ccRankBar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-teal-200" style="width:0%"></div></div><p id="ccRankNextText" class="text-[10px] text-slate-300 mt-2">Your next milestone will appear here.</p></div>
@@ -2538,14 +2545,25 @@
       ccPagesHost.scrollIntoView({behavior:'smooth',block:'start'});
     }));
     const rankLadderData=[
-      {name:'Recruit',icon:'◇',hours:0,days:0,targets:0},
-      {name:'Scout',icon:'⌖',hours:8,days:4,targets:1},
-      {name:'Assassin',icon:'⚔',hours:30,days:12,targets:4},
-      {name:'Elite Assassin',icon:'✦',hours:75,days:25,targets:10},
-      {name:'Shadow Hunter',icon:'◈',hours:150,days:45,targets:20},
-      {name:'Master Hunter',icon:'♜',hours:300,days:80,targets:40},
-      {name:'Grandmaster',icon:'♛',hours:500,days:130,targets:70}
+      {name:'Recruit',mark:'I',hours:0,days:0,targets:0,accent:'#94a3b8'},
+      {name:'Scout',mark:'⌖',hours:8,days:4,targets:1,accent:'#67e8f9'},
+      {name:'Assassin',mark:'⚔',hours:30,days:12,targets:4,accent:'#5eead4'},
+      {name:'Elite Assassin',mark:'✦',hours:75,days:25,targets:10,accent:'#a5b4fc'},
+      {name:'Shadow Hunter',mark:'◈',hours:150,days:45,targets:20,accent:'#c4b5fd'},
+      {name:'Master Hunter',mark:'♜',hours:300,days:80,targets:40,accent:'#fbbf24'},
+      {name:'Grandmaster',mark:'♛',hours:500,days:130,targets:70,accent:'#f0abfc'}
     ];
+    function rankEmblemSvg(rank,index){
+      const accent=rank.accent;
+      const inner=index===0?'<path d="M50 32v36" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M39 43h22" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/>':
+        index===1?'<circle cx="50" cy="49" r="13" stroke="'+accent+'" stroke-width="3" fill="none"/><path d="M50 24v12m0 26v12M25 49h12m26 0h12" stroke="'+accent+'" stroke-width="3" stroke-linecap="round"/>':
+        index===2?'<path d="M50 29L37 53h11l-5 17 19-27H51l6-14z" fill="'+accent+'"/>':
+        index===3?'<path d="M50 27l5.8 14.2L71 43l-11.5 9.3L63 67 50 59l-13 8 3.5-14.7L29 43l15.2-1.8z" fill="'+accent+'"/>':
+        index===4?'<path d="M50 29l17 20-17 21-17-21z" fill="none" stroke="'+accent+'" stroke-width="4"/><circle cx="50" cy="49" r="5" fill="'+accent+'"/>':
+        index===5?'<path d="M34 35h32v31H34z" fill="none" stroke="'+accent+'" stroke-width="3"/><path d="M41 35V27m18 8v-8M41 49h18m-18 9h18" stroke="'+accent+'" stroke-width="3" stroke-linecap="round"/>':
+        '<path d="M50 26l6 13 14 2-10 10 2.5 14L50 58l-12.5 7 2.5-14-10-10 14-2z" fill="'+accent+'"/><circle cx="50" cy="49" r="5" fill="#081522"/>';
+      return '<svg viewBox="0 0 100 112" role="img" aria-label="'+rank.name+' insignia"><defs><linearGradient id="rankMetal'+index+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+accent+'" stop-opacity=".95"/><stop offset="1" stop-color="#0b1b2b"/></linearGradient></defs><path d="M50 5L88 19v35c0 24-16 41-38 52C28 95 12 78 12 54V19z" fill="url(#rankMetal'+index+')" fill-opacity=".2" stroke="'+accent+'" stroke-width="2.5"/><path d="M50 13L80 24v29c0 19-12 33-30 43C32 86 20 72 20 53V24z" fill="#081522" stroke="'+accent+'" stroke-opacity=".5"/>'+inner+'<path d="M31 79h38" stroke="'+accent+'" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/></svg>';
+    }
     const rankLadderHost=document.createElement('div');
     rankLadderHost.className='cc-rank-ladder';
     rankLadderHost.setAttribute('aria-label','Complete rank progression');
@@ -2557,16 +2575,18 @@
       const targets=Math.floor((state.sessionHistory||[]).length/Math.max(1,state.targetSetFocusCount||4));
       let current=0;
       rankLadderData.forEach((rank,index)=>{if(totalMinutes/60>=rank.hours&&studyDays>=rank.days&&targets>=rank.targets)current=index;});
-      rankLadderHost.innerHTML='';
+      rankLadderHost.innerHTML='<div class="cc-rank-ladder-intro col-span-full"><div><div class="text-[10px] uppercase tracking-[.18em] text-cyan-300 font-mono-tech">THE WATCHLY ORDER</div><div class="text-sm font-bold text-white mt-1">Rank insignia progression</div><p class="text-[10px] text-slate-500 mt-1">Earn each insignia through study time, active days and completed target sets.</p></div><div class="text-[9px] text-slate-500 font-mono-tech whitespace-nowrap">CLASSIFIED // 07 TIERS</div></div>';
       rankLadderData.forEach((rank,index)=>{
         const unlocked=index<=current;
         const card=document.createElement('div');
         card.className='cc-rank-tier '+(unlocked?'unlocked':'locked')+(index===current?' current':'');
         const status=index===current?'CURRENT RANK':unlocked?'UNLOCKED':'LOCKED';
         const req=rank.hours===0?'Starting rank':rank.hours+' study hours · '+rank.days+' study days · '+rank.targets+' target sets';
-        card.innerHTML='<div class="flex items-center justify-between gap-2"><div class="cc-rank-emblem">'+rank.icon+'</div><span class="cc-rank-tier-status">'+status+'</span></div><div class="cc-rank-tier-name mt-3">'+rank.name+'</div><div class="cc-rank-tier-req">'+req+'</div>';
+        card.innerHTML='<div class="cc-rank-tier-top"><div class="cc-rank-emblem">'+rankEmblemSvg(rank,index)+'</div><span class="cc-rank-tier-status">'+status+'</span></div><div class="cc-rank-tier-name mt-2">'+rank.name+'</div><div class="cc-rank-tier-req">'+req+'</div>';
         rankLadderHost.appendChild(card);
       });
+      const currentEmblem=document.getElementById('ccCurrentEmblem');
+      if(currentEmblem)currentEmblem.innerHTML=rankEmblemSvg(rankLadderData[current],current);
     }
     function openForestView() {
       isForestViewOpen = true;

@@ -931,6 +931,35 @@
     </div>
   </div>
 
+  <div id="studyReportModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6">
+    <div class="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-amber-300/20 bg-[#09131f] shadow-2xl p-4 sm:p-6 text-white">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-4 mb-4">
+        <div><div class="text-[10px] font-mono-tech tracking-[.2em] text-amber-200">WATCHLY // DAILY OPERATIONS LOG</div><h2 class="text-xl sm:text-2xl font-bold mt-1">Study Report & Journal</h2><p class="text-xs text-slate-400 mt-1">A chronological record of focus sessions, breaks and personal activity notes.</p></div>
+        <button id="closeStudyReportBtn" class="rounded-full border border-white/15 px-3 py-1.5 text-xs text-slate-300">Close ✕</button>
+      </div>
+      <div class="flex flex-wrap items-end gap-3 mb-4">
+        <label class="text-[10px] text-slate-400">Report date<input id="reportDateInput" type="date" class="block mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-3 py-2 text-xs text-white"/></label>
+        <div class="rounded-xl bg-white/[.04] px-4 py-2"><div class="text-[9px] text-slate-500">FOCUSED STUDY</div><strong id="reportTotalHours" class="text-lg text-cyan-200">0.0 h</strong></div>
+        <div class="rounded-xl bg-white/[.04] px-4 py-2"><div class="text-[9px] text-slate-500">SESSIONS</div><strong id="reportSessionCount" class="text-lg text-white">0</strong></div>
+      </div>
+      <div class="rounded-2xl border border-white/[.07] bg-white/[.02] p-3 mb-4">
+        <div class="text-[10px] font-mono-tech text-amber-200 tracking-wider mb-2">DAILY ACTIVITY ROLL</div>
+        <div id="studyReportTimeline" class="space-y-2 text-xs"><p class="text-slate-500">No sessions recorded for this date.</p></div>
+      </div>
+      <div class="rounded-2xl border border-cyan-400/15 bg-cyan-400/[.03] p-3">
+        <div class="text-[10px] font-mono-tech text-cyan-200 tracking-wider mb-2">ABSENCE / LONG BREAK EXPLANATION</div>
+        <p class="text-[10px] text-slate-400 mb-3">If you were away for a long period, record what you were doing. This is for your own accountability, not an automatic penalty.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+          <label class="text-[10px] text-slate-400">From<input id="absenceFromInput" type="datetime-local" class="block w-full mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-2 py-2 text-xs text-white"/></label>
+          <label class="text-[10px] text-slate-400">To<input id="absenceToInput" type="datetime-local" class="block w-full mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-2 py-2 text-xs text-white"/></label>
+        </div>
+        <textarea id="absenceReasonInput" rows="2" maxlength="500" placeholder="e.g. Lunch, class, prayer, family responsibility, rest, or unplanned distraction..." class="w-full rounded-lg bg-[#101d2b] border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-500"></textarea>
+        <button id="saveAbsenceNoteBtn" class="mt-2 rounded-lg bg-cyan-500/15 border border-cyan-400/25 px-3 py-2 text-xs text-cyan-200">Add to daily report</button>
+        <div id="absenceNotesList" class="mt-3 space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /**
      * Watchly Medical Study & Focus Dashboard

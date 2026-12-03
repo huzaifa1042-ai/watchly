@@ -202,32 +202,39 @@ app.get('/api/ai/suggestions', suggestionLimiter, async (req, res) => {
 app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   if (query.length < 2 || query.length > 500) return res.status(400).json({ error: 'Search must be 2–500 characters.' });
-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Live search is not configured yet. Add GEMINI_API_KEY to the Watchly server environment.' });
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: 'Medical AI is not configured yet. Add GROQ_API_KEY to the Watchly server environment.' });
+
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   try {
-    const prompt = `You are Watchly AI, a concise MBBS study assistant. Answer only what the user asked, in the fewest words that remain clear and accurate. Use simple, natural student-friendly English and a clean, attractive structure. No greetings, introductions, filler, repetition, long paragraphs, or unnecessary background. For a medical term, give a very short meaning; add an everyday Urdu equivalent in brackets when useful. For mechanisms, show only 2-3 essential steps. For comparisons, use a tiny contrast. Use a flow only when it genuinely improves understanding; otherwise return an empty flow. Keep exam pearls only when useful. Preserve essential clinical warnings and uncertainty; never sacrifice safety or accuracy for brevity. Do not invent facts or references, and never claim to have searched the web. If current verification is needed, say briefly that live web verification is unavailable. Return ONLY valid JSON with exactly these keys: concise (usually 1-2 short sentences, ideally under 30 words), flow (0-3 very short steps, or []), takeaway (one short useful exam pearl, or an empty string). Avoid repeating the same information across fields. Query: ${query}`;
-    const requestBody = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
-    let response;
-    let data;
-    // Gemini can return 503 during temporary demand spikes. Retry a few times
-    // with short exponential backoff before showing an error to the user.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: requestBody
-      });
-      data = await response.json();
-      if (response.ok || response.status !== 503 || attempt === 2) break;
-      await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** attempt)));
-    }
+    const systemPrompt = `You are Watchly AI, a concise MBBS study assistant. Answer only what the user asked, in the fewest words that remain clear and accurate. Use simple, natural student-friendly English and a clean, attractive structure. No greetings, introductions, filler, repetition, long paragraphs, or unnecessary background. For a medical term, give a very short meaning; add an everyday Urdu equivalent in brackets when useful. For mechanisms, show only 2-3 essential steps. For comparisons, use a tiny contrast. Use a flow only when it genuinely improves understanding; otherwise return an empty flow. Keep exam pearls only when useful. Preserve essential clinical warnings and uncertainty; never sacrifice safety or accuracy for brevity. Do not invent facts or references, and never claim to have searched the web. If current verification is needed, say briefly that live web verification is unavailable. Return ONLY valid JSON with exactly these keys: concise (usually 1-2 short sentences, ideally under 30 words), flow (0-3 very short steps, or []), takeaway (one short useful exam pearl, or an empty string). Avoid repeating the same information across fields.`;
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: query }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.2,
+        max_completion_tokens: 450
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const overloaded = response.status === 503;
-      return res.status(502).json({ error: overloaded
-        ? 'Gemini is temporarily busy. Please try your search again in a moment.'
-        : (data.error?.message || 'Search provider returned an error.') });
+      console.error('Groq medical search failed:', response.status, data.error?.message || 'Unknown provider error');
+      if (response.status === 429) return res.status(429).json({ error: 'Watchly AI has reached Groq’s free usage limit for now. Please wait and try again later.' });
+      if (response.status === 401 || response.status === 403) return res.status(502).json({ error: 'The Groq API key was rejected. Check GROQ_API_KEY in the Watchly server settings.' });
+      return res.status(502).json({ error: 'The AI provider could not complete this search. Please try again shortly.' });
     }
-    const raw = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
+
+    const raw = data.choices?.[0]?.message?.content?.trim();
     if (!raw) return res.status(502).json({ error: 'No answer was returned. Please try a different query.' });
     let parsed;
     try { parsed = JSON.parse(raw); } catch { return res.status(502).json({ error: 'The answer could not be formatted. Please try again.' }); }
@@ -237,8 +244,9 @@ app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
       takeaway: String(parsed.takeaway || '').slice(0, 400),
       model
     });
-  } catch {
-    res.status(502).json({ error: 'Could not reach the search provider. Please try again.' });
+  } catch (error) {
+    console.error('Groq request failed:', error.message);
+    return res.status(502).json({ error: 'Could not reach the AI provider. Please try again.' });
   }
 });
 

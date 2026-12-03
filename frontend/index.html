@@ -645,7 +645,18 @@
           <div class="rounded-2xl bg-white/[.035] border border-white/[.06] p-3"><div class="text-[9px] text-slate-500 uppercase">Completed targets</div><div id="ccTargets" class="text-lg font-bold text-cyan-200 mt-1">0</div></div>
           <div class="rounded-2xl bg-white/[.035] border border-white/[.06] p-3 col-span-2 sm:col-span-1"><div class="text-[9px] text-slate-500 uppercase">Logged sessions</div><div id="ccSessions" class="text-lg font-bold text-emerald-200 mt-1">0</div></div>
         </div>
+        <div class="rounded-2xl bg-black/20 border border-white/[.06] p-3 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><div class="text-[10px] uppercase tracking-wider text-cyan-300">Monthly activity</div><div id="ccMonthLabel" class="text-sm font-bold text-white mt-0.5">Study calendar</div></div><div class="flex items-center gap-2 text-[9px] text-slate-500"><span>Less</span><span class="w-2.5 h-2.5 rounded-sm bg-slate-800"></span><span class="w-2.5 h-2.5 rounded-sm bg-cyan-900"></span><span class="w-2.5 h-2.5 rounded-sm bg-cyan-600"></span><span class="w-2.5 h-2.5 rounded-sm bg-cyan-300"></span><span>More</span></div></div>
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[8px] uppercase text-slate-600 mb-2"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+          <div id="ccMonthlyCalendar" class="grid grid-cols-7 gap-1.5"></div>
+          <p id="ccMonthInsight" class="text-[10px] text-slate-400 mt-3">Your monthly study rhythm will appear here.</p>
+        </div>
         <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div>
+        <div class="mt-4 rounded-2xl bg-black/20 border border-white/[.06] p-3">
+          <div class="text-[10px] uppercase tracking-wider text-indigo-300 mb-3">Recent focus log</div>
+          <div id="ccRecentSessions" class="space-y-2"><p class="text-[10px] text-slate-500">Completed sessions will appear here.</p></div>
+        </div>
+        <p class="text-[9px] text-slate-500 mt-3">MCQ trends will appear when question attempts are logged with dates and subjects.</p>
       </section>
       <!-- Achievement collection status -->
       <div id="forestInspector" class="cc-section mb-5" data-cc-medals="true" px-4 py-2.5 rounded-2xl bg-[#07111d]/90 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-cyan-200">
@@ -2264,6 +2275,42 @@
       setText('ccStudyDays',studyDays);
       setText('ccTargets',targets);
       setText('ccSessions',(state.sessionHistory||[]).length);
+      const monthNow=new Date();
+      const monthLabel=document.getElementById('ccMonthLabel');
+      if(monthLabel)monthLabel.textContent=monthNow.toLocaleDateString([], {month:'long',year:'numeric'});
+      const calendar=document.getElementById('ccMonthlyCalendar');
+      if(calendar){
+        calendar.innerHTML='';
+        const firstDay=new Date(monthNow.getFullYear(),monthNow.getMonth(),1).getDay();
+        const daysInMonth=new Date(monthNow.getFullYear(),monthNow.getMonth()+1,0).getDate();
+        const dailyValues=Array.from({length:daysInMonth},(_,i)=>Number(daily[toDateKey(new Date(monthNow.getFullYear(),monthNow.getMonth(),i+1))])||0);
+        const maxDay=Math.max(1,...dailyValues);
+        for(let blank=0;blank<firstDay;blank++){const spacer=document.createElement('span');spacer.className='aspect-square';calendar.appendChild(spacer);}
+        dailyValues.forEach((minutes,index)=>{
+          const day=index+1,cell=document.createElement('div');
+          const intensity=minutes<=0?'bg-slate-800/80':minutes<30?'bg-cyan-950':minutes<60?'bg-cyan-800':minutes<120?'bg-cyan-600':'bg-cyan-300';
+          cell.className='aspect-square rounded-md flex items-center justify-center text-[9px] '+intensity+(minutes>0?' text-white':' text-slate-600');
+          cell.textContent=day;cell.title=day+' '+monthNow.toLocaleDateString([], {month:'short'})+' · '+(minutes/60).toFixed(1)+' study hours';
+          calendar.appendChild(cell);
+        });
+      }
+      const monthActive=Object.keys(daily).filter(key=>key.startsWith(monthNow.getFullYear()+'-'+String(monthNow.getMonth()+1).padStart(2,'0'))&&Number(daily[key])>0).length;
+      const monthMinutes=Object.entries(daily).filter(([key,value])=>key.startsWith(monthNow.getFullYear()+'-'+String(monthNow.getMonth()+1).padStart(2,'0'))).reduce((sum,[,value])=>sum+(Number(value)||0),0);
+      setText('ccMonthInsight',monthActive+' active days · '+(monthMinutes/60).toFixed(1)+' focused hours this month. Every study day counts.');
+      const recentHost=document.getElementById('ccRecentSessions');
+      if(recentHost){
+        recentHost.innerHTML='';
+        const recent=(state.sessionHistory||[]).slice(-6).reverse();
+        if(!recent.length){const empty=document.createElement('p');empty.className='text-[10px] text-slate-500';empty.textContent='Completed sessions will appear here.';recentHost.appendChild(empty);}
+        recent.forEach(item=>{
+          const row=document.createElement('div');row.className='flex items-center justify-between gap-3 border-b border-white/[.05] pb-2 last:border-0';
+          const left=document.createElement('div');left.className='min-w-0';
+          const name=document.createElement('div');name.className='text-[10px] text-slate-200 truncate';name.textContent=item.subjectName||item.subject||'Focus session';
+          const date=document.createElement('div');date.className='text-[9px] text-slate-500';date.textContent=item.startedAt?new Date(item.startedAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'Date unavailable';
+          const value=document.createElement('div');value.className='text-[10px] text-cyan-200 font-mono-tech whitespace-nowrap';value.textContent=(Number(item.minutes)||0)+' min · '+(Number(item.xp)||0)+' XP';
+          left.append(name,date);row.append(left,value);recentHost.appendChild(row);
+        });
+      }
       const subjectHost=document.getElementById('ccSubjectProgress');
       if(subjectHost){
         const entries=Object.entries(state.totalSubjectMinutes||{}).filter(([,m])=>Number(m)>0).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,6);

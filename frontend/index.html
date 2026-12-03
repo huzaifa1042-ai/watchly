@@ -310,7 +310,29 @@
       </button>
     </div>
 
-    <!-- Center/Right: Next Prayer Pill + Blueprint Forest View Switcher -->
+
+    <!-- Compact medical search added without changing the dashboard layout -->
+    <div id="smartSearchWrapper" class="pointer-events-auto relative flex-1 max-w-[420px] min-w-[180px] mx-1">
+      <div class="relative flex items-center rounded-full bg-[#09111a]/90 border border-white/[0.08] focus-within:border-cyan-400/55 focus-within:shadow-[0_0_20px_rgba(25,212,247,0.16)] px-3 py-1.5 transition-all">
+        <svg class="w-3.5 h-3.5 text-cyan-400/80 shrink-0 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+        <input id="smartSearchInput" type="text" autocomplete="off" placeholder="Search medical terms, mechanisms..." class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none pr-2" />
+        <button id="clearSearchBtn" type="button" title="Clear search" class="hidden text-slate-400 hover:text-white text-xs px-1">✕</button>
+      </div>
+      <div id="searchSuggestionsDropdown" class="hidden absolute left-0 right-0 mt-1.5 rounded-2xl bg-[#0b1420]/98 border border-cyan-500/25 shadow-[0_20px_50px_rgba(0,0,0,0.95)] backdrop-blur-xl overflow-hidden z-50">
+        <div id="searchSuggestionsList" class="divide-y divide-white/[0.05] max-h-64 overflow-y-auto"></div>
+      </div>
+      <div id="searchAnswerPanel" class="hidden fixed sm:absolute left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[460px] md:w-[540px] top-14 sm:top-11 rounded-3xl bg-[#09121d]/98 border border-cyan-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.96)] backdrop-blur-2xl p-4 sm:p-5 z-[60] max-h-[78vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-2 pb-2.5 mb-3 border-b border-white/[0.07]">
+          <div><span id="answerSourceBadge" class="text-[10px] font-mono-tech uppercase tracking-widest text-cyan-300">Medical Search</span><h3 id="answerTermTitle" class="text-base sm:text-lg font-extrabold text-white mt-0.5">Term</h3></div>
+          <button id="closeAnswerPanelBtn" type="button" class="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-slate-300 text-xs flex items-center justify-center shrink-0">✕</button>
+        </div>
+        <p id="answerConciseText" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3.5"></p>
+        <div id="answerFlowSection" class="mb-3.5"><div class="text-[10px] font-mono-tech uppercase tracking-wider text-teal-300 mb-2">Mechanism / Schematic Flow</div><div id="answerFlowSteps" class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5"></div></div>
+        <div id="answerKeyTakeaway" class="p-3 rounded-2xl bg-cyan-950/35 border border-cyan-500/20 text-xs text-cyan-200"></div>
+      </div>
+    </div>
+
+        <!-- Center/Right: Next Prayer Pill + Blueprint Forest View Switcher -->
     <div class="pointer-events-auto flex items-center gap-2">
       <!-- Subtle Next Prayer Ambient Pill -->
       <button id="nextPrayerPill" title="Prayer Reminder Schedule (Configure in Settings)" class="hidden px-3 py-1.5 rounded-full bg-zinc-950/85 border border-emerald-500/20 text-[11px] font-medium text-emerald-300/85 hover:text-emerald-200 hover:border-emerald-400/40 transition items-center gap-1.5">
@@ -2712,6 +2734,846 @@
       }
     }));
     updateAccountModalState();
+
+
+    // Medical search DOM
+    const smartSearchInput = document.getElementById('smartSearchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const searchSuggestionsDropdown = document.getElementById('searchSuggestionsDropdown');
+    const searchSuggestionsList = document.getElementById('searchSuggestionsList');
+    const searchAnswerPanel = document.getElementById('searchAnswerPanel');
+    const closeAnswerPanelBtn = document.getElementById('closeAnswerPanelBtn');
+    const answerSourceBadge = document.getElementById('answerSourceBadge');
+    const answerTermTitle = document.getElementById('answerTermTitle');
+    const answerConciseText = document.getElementById('answerConciseText');
+    const answerFlowSteps = document.getElementById('answerFlowSteps');
+    const answerKeyTakeaway = document.getElementById('answerKeyTakeaway');
+
+
+    // Offline medical knowledge and schematic search index
+    const MEDICAL_KNOWLEDGE = [
+      {
+        term: 'Frank-Starling Mechanism',
+        category: 'Physiology · CVS',
+        concise: 'Within physiological limits, increased ventricular filling (preload) stretches cardiac myocytes, increasing stroke volume.',
+        flow: ['Venous Return ↑', 'End-Diastolic Volume ↑', 'Sarcomere Stretch (Optimal)', 'Ca2+ Sensitivity ↑', 'Stroke Volume ↑'],
+        takeaway: 'Key board pearl: Preload governs stroke volume directly; impaired in systolic heart failure.'
+      },
+      {
+        term: 'Fractional Excretion of Sodium (FENa)',
+        category: 'Nephrology · AKI',
+        concise: 'Percentage of filtered sodium excreted in urine; distinguishes prerenal azotemia (<1%) from acute tubular necrosis (>2%).',
+        flow: ['Hypoperfusion / ATN', 'Measure Urine & Plasma Na/Cr', 'FENa = (UNa × PCr)/(PNa × UCr) × 100', '<1% Prerenal | >2% ATN'],
+        takeaway: 'Use FEUrea (<35%) if the patient has recently received loop diuretics.'
+      },
+      {
+        term: 'Frey Syndrome (Auriculotemporal)',
+        category: 'ENT / Surgery · Parotid',
+        concise: 'Gustatory sweating and flushing over the preauricular cheek caused by aberrant regeneration of parasympathetic fibers onto sweat glands.',
+        flow: ['Parotid Surgery / Trauma', 'Parasympathetic Fibers Cut', 'Aberrant Reinnervation', 'Sweat Glands Activated by Chewing'],
+        takeaway: 'Preventable via SMAS flap or fascia lata barrier during parotidectomy.'
+      },
+      {
+        term: 'Forensic Rigor Mortis',
+        category: 'Forensic Medicine · Thanatology',
+        concise: 'Postmortem stiffening of muscles due to ATP depletion preventing actin-myosin cross-bridge detachment.',
+        flow: ['Death Occurs', 'ATP Synthesis Stops', 'Actin-Myosin Locked', 'Starts 2–4h · Peaks ~12h · Resolves ~24–36h'],
+        takeaway: 'Appears first in small muscles (eyelids/jaw) and follows temperature & muscle mass.'
+      },
+      {
+        term: 'Free Water Clearance & ADH',
+        category: 'Renal Physiology',
+        concise: 'Antidiuretic hormone inserts aquaporin-2 channels in collecting duct principal cells to concentrate urine.',
+        flow: ['Plasma Osmolality ↑', 'Hypothalamic Osmoreceptors', 'Posterior Pituitary ADH ↑', 'AQP2 Inserted → Water Reabsorbed'],
+        takeaway: 'SIADH causes euvolemic hyponatremia with inappropriately concentrated urine.'
+      },
+      {
+        term: 'Apoptosis vs Coagulative Necrosis',
+        category: 'Pathology · Cell Injury',
+        concise: 'Apoptosis is ATP-dependent programmed cell death without inflammation; coagulative necrosis preserves tissue architecture (infarcts).',
+        flow: ['Intrinsic / Extrinsic Trigger', 'Caspase Cascade Activated', 'DNA Fragmentation & Apoptotic Bodies', 'Phagocytosis (No Inflammation)'],
+        takeaway: 'Brain infarction is liquefactive necrosis; myocardial infarction is coagulative necrosis.'
+      },
+      {
+        term: 'Beta-Blocker Mechanism & Clinical Use',
+        category: 'Pharmacology · Autonomic',
+        concise: 'Competitive antagonism at beta-adrenergic receptors reduces heart rate, contractility, renin release, and myocardial oxygen demand.',
+        flow: ['Beta-1 Blockade', 'cAMP & PKA Activity ↓', 'HR & Contractility ↓', 'Myocardial O2 Demand ↓'],
+        takeaway: 'Watch for bronchospasm with non-selective agents (propranolol) in asthma/COPD.'
+      },
+      {
+        term: 'Incidence vs Prevalence',
+        category: 'Community Medicine · Epidemiology',
+        concise: 'Incidence measures new cases in a population at risk over time; prevalence measures all existing cases at a point/period.',
+        flow: ['Population at Risk', 'Track New Cases Over Time', 'Incidence = New / At-Risk', 'Prevalence ≈ Incidence × Duration'],
+        takeaway: 'High prevalence with steady incidence implies chronicity or effective treatment prolonging life.'
+      },
+      {
+        term: 'Acute Angle-Closure Glaucoma',
+        category: 'Ophthalmology · Emergencies',
+        concise: 'Sudden pupillary block or iris crowding obstructs aqueous humor outflow at the trabecular meshwork, spiking intraocular pressure.',
+        flow: ['Mid-Dilated Pupil / Shallow AC', 'Aqueous Outflow Blocked', 'IOP Spikes Rapidly', 'Pain, Halos, Red Eye & Corneal Edema'],
+        takeaway: 'Urgent ophthalmic emergency: lower IOP medically first, then laser peripheral iridotomy.'
+      },
+      {
+        term: 'Spaced Repetition & Active Recall',
+        category: 'Study Science · Memory',
+        concise: 'Retrieving concepts from memory just before forgetting strengthens synaptic consolidation far better than passive re-reading.',
+        flow: ['Initial Study Block', 'Active Recall (No Notes)', 'Identify Weak Points / MCQs', 'Review at Expanding Intervals'],
+        takeaway: 'Consistent daily blocks beat marathon cramming with zero retention.'
+      }
+    ];
+
+    // =========================================================================
+    // TIERED ACHIEVEMENT MEDALS (REPLACING OLD TREE-ONLY MAIN SHOWCASE)
+    // =========================================================================
+    const MEDAL_DEFINITIONS = [
+      {
+        id: 'conqueror', name: 'Conqueror of Focus', tier: 'Conqueror', color: '#f43f5e',
+        desc: 'Complete 25 focus sessions & achieve 5 target sets.',
+        check: (s) => s.totalFocusSessions >= 25 && s.targetsAchieved >= 5
+      },
+      {
+        id: 'aviator_vanguard', name: 'Aviator Vanguard', tier: 'Platinum', color: '#38bdf8',
+        desc: 'Maintain sharp altitude across 12 focus sessions with zero gap skips.',
+        check: (s) => s.totalFocusSessions >= 12
+      },
+      {
+        id: 'ironclad_focus', name: 'Ironclad Focus', tier: 'Gold', color: '#fbbf24',
+        desc: 'Log at least 10 total hours of disciplined medical study.',
+        check: (s) => getTotalStudyHours(s) >= 10
+      },
+      {
+        id: 'streak_warden', name: 'Streak Warden', tier: 'Gold', color: '#34d399',
+        desc: 'Build a 7-day daily study streak on your heatmap.',
+        check: (s) => computeStreaks(s.dailyMinutes).bestStreak >= 7
+      },
+      {
+        id: 'schema_architect', name: 'Schema Architect', tier: 'Silver', color: '#a78bfa',
+        desc: 'Study across at least 4 distinct medical subjects.',
+        check: (s) => Object.values(s.totalSubjectMinutes || {}).filter(m => m > 0).length >= 4
+      },
+      {
+        id: 'mcq_marksman', name: 'MCQ Marksman', tier: 'Silver', color: '#fb7185',
+        desc: 'Log at least 120 minutes tagged under MCQs / Q-Bank.',
+        check: (s) => (s.totalSubjectMinutes?.mcqs || 0) >= 120
+      },
+      {
+        id: 'botanical_steward', name: 'Floor Steward', tier: 'Bronze', color: '#22d3ee',
+        desc: 'Grow at least 4 plants on your 3D Plant Floor.',
+        check: (s) => (s.plantsOnCurrentFloor || 0) + ((s.currentFloorNumber || 1) - 1) * 8 >= 4
+      },
+      {
+        id: 'first_ignition', name: 'First Ignition', tier: 'Bronze', color: '#19d4f7',
+        desc: 'Complete your very first focus study session.',
+        check: (s) => s.totalFocusSessions >= 1
+      }
+    ];
+
+    // =========================================================================
+    // STATE & PERSISTENCE (OFFLINE-FIRST + ACCOUNT + RANK TABLE)
+    // =========================================================================
+    function toDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(dateObj) {
+      return dateObj.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    const defaultState = {
+      focusMinutes: 60,
+      shortBreakMinutes: 5,
+      longBreakMinutes: 15,
+      targetSetFocusCount: 4,
+      autoStart: false,
+      soundEnabled: true,
+      use24Hour: false,
+      geminiApiKey: '',
+
+      currentStepIndex: 0,
+      activeSubject: 'general',
+      selfReminderNote: "Don't forget 20 Patho MCQs & review flashcards!",
+      slotSubjects: {},
+
+      // Current target window tracking
+      setFocusCompleted: 0,
+      setMinutesAccumulated: 0,
+      setSubjectMinutes: {},
+      targetWindowStartIso: null,
+      currentSessionEvents: [],
+      missingGaps: [],
+
+      // Cumulative metrics & leveling (Solo Leveling inspired)
+      exp: 0,
+      score: 0,
+      totalFocusSessions: 0,
+      targetsAchieved: 0,
+      dailyMinutes: {},
+      totalSubjectMinutes: {},
+      sampleHeatmapLoaded: false,
+
+      // 3D Plant Floor state (8 plants per floor -> floor reward)
+      currentFloorNumber: 1,
+      plantsOnCurrentFloor: 0,
+      floorRewardsClaimed: 0,
+
+      // Journal & Saved Target Reports
+      journalEntries: [],
+
+      // Rank achievements recorded when placing on Rank Table
+      rankAchievements: [],
+
+      // Account credentials (local/offline-first)
+      account: {
+        username: 'Scholar_01',
+        passwordHash: '',
+        lastSyncIso: null
+      },
+
+      // Prayer reminders
+      prayersEnabled: true,
+      prayerTimes: {
+        Fajr: '05:30',
+        Dhuhr: '12:30',
+        Asr: '15:45',
+        Maghrib: '17:15',
+        Isha: '19:00'
+      },
+      lastTriggeredPrayerKey: ''
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          slotSubjects: parsed.slotSubjects || {},
+          setSubjectMinutes: parsed.setSubjectMinutes || {},
+          currentSessionEvents: Array.isArray(parsed.currentSessionEvents) ? parsed.currentSessionEvents : [],
+          missingGaps: Array.isArray(parsed.missingGaps) ? parsed.missingGaps : [],
+          dailyMinutes: parsed.dailyMinutes || {},
+          totalSubjectMinutes: parsed.totalSubjectMinutes || {},
+          journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
+          rankAchievements: Array.isArray(parsed.rankAchievements) ? parsed.rankAchievements : [],
+          account: { ...defaultState.account, ...(parsed.account || {}) },
+          prayerTimes: { ...defaultState.prayerTimes, ...(parsed.prayerTimes || {}) }
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getTotalStudyHours(s = state) {
+      const totalMins = Object.values(s.dailyMinutes || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      return totalMins / 60;
+    }
+
+    function getLevelInfo(expValue = state.exp) {
+      const safeExp = Math.max(0, Math.floor(expValue));
+      const level = Math.floor(Math.sqrt(safeExp / 75)) + 1;
+      const currentLevelExp = 75 * Math.pow(level - 1, 2);
+      const nextLevelExp = 75 * Math.pow(level, 2);
+      const progressPct = Math.max(0, Math.min(100, Math.round(((safeExp - currentLevelExp) / Math.max(1, nextLevelExp - currentLevelExp)) * 100)));
+
+      let rank = 'E-RANK';
+      let title = 'Novice Medical Aspirant';
+      if (level >= 25) { rank = 'S-RANK'; title = 'Sovereign of Clinical Mastery'; }
+      else if (level >= 16) { rank = 'A-RANK'; title = 'Vanguard Resident Scholar'; }
+      else if (level >= 10) { rank = 'B-RANK'; title = 'Ironclad Diagnostician'; }
+      else if (level >= 5) { rank = 'C-RANK'; title = 'Disciplined Clerkship Tactician'; }
+      else if (level >= 2) { rank = 'D-RANK'; title = 'Consistent Ward Learner'; }
+
+      return { level, rank, title, safeExp, currentLevelExp, nextLevelExp, progressPct };
+    }
+
+    function awardStudyExpAndScore(minutes) {
+      const gainedExp = Math.max(15, Math.round(minutes * 2.5));
+      const gainedScore = Math.max(25, Math.round(minutes * 4));
+      state.exp = (state.exp || 0) + gainedExp;
+      state.score = (state.score || 0) + gainedScore;
+      return { gainedExp, gainedScore };
+    }
+
+    // 19-slot grouped cycle sequence
+    const CYCLE_GROUPS = [
+      [ { idx: 0, type: 'focus' }, { idx: 1, type: 'short' }, { idx: 2, type: 'focus' }, { idx: 3, type: 'short' } ],
+      [ { idx: 4, type: 'focus' }, { idx: 5, type: 'short' }, { idx: 6, type: 'focus' }, { idx: 7, type: 'long' } ],
+      [ { idx: 8, type: 'focus' }, { idx: 9, type: 'short' }, { idx: 10, type: 'focus' }, { idx: 11, type: 'short' } ],
+      [ { idx: 12, type: 'focus' }, { idx: 13, type: 'short' }, { idx: 14, type: 'focus' }, { idx: 15, type: 'long' } ],
+      [ { idx: 16, type: 'focus' }, { idx: 17, type: 'short' }, { idx: 18, type: 'focus' } ]
+    ];
+    const CYCLE_SEQUENCE = CYCLE_GROUPS.flat().map(item => item.type);
+
+    let isRunning = false;
+    let timerInterval = null;
+    let endTimestamp = null;
+    let totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
+    let remainingSeconds = totalDurationSeconds;
+
+    // DOM References
+    const bodyEl = document.body;
+    const clockDisplayEl = document.getElementById('clockDisplay');
+    const clockHourEl = document.getElementById('clockHour');
+    const clockMinTensEl = document.getElementById('clockMinTens');
+    const clockMinOnesEl = document.getElementById('clockMinOnes');
+    const colonTopEl = document.getElementById('colonTop');
+    const colonBottomEl = document.getElementById('colonBottom');
+    const toggleFormatBtn = document.getElementById('toggleFormatBtn');
+    const focusCard = document.getElementById('focusCard');
+
+    const activeSubjectPill = document.getElementById('activeSubjectPill');
+    const activeSubjectIcon = document.getElementById('activeSubjectIcon');
+    const activeSubjectLabel = document.getElementById('activeSubjectLabel');
+
+    const progressCircle = document.getElementById('progressCircle');
+    const modeCycleBtn = document.getElementById('modeCycleBtn');
+    const timerDisplayBtn = document.getElementById('timerDisplayBtn');
+    const expectedEndLabel = document.getElementById('expectedEndLabel');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const startLabel = document.getElementById('startLabel');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const fastForwardBtn = document.getElementById('fastForwardBtn');
+    const cycleTrackerPill = document.getElementById('cycleTrackerPill');
+
+    const headerRankBadge = document.getElementById('headerRankBadge');
+    const headerLevelText = document.getElementById('headerLevelText');
+    const metricLevelPill = document.getElementById('metricLevelPill');
+    const medalUnlockedCount = document.getElementById('medalUnlockedCount');
+    const userRankPos = document.getElementById('userRankPos');
+    const accountButtonLabel = document.getElementById('accountButtonLabel');
+
+    // Search DOM
+    const smartSearchInput = document.getElementById('smartSearchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const searchSuggestionsDropdown = document.getElementById('searchSuggestionsDropdown');
+    const searchSuggestionsList = document.getElementById('searchSuggestionsList');
+    const searchAnswerPanel = document.getElementById('searchAnswerPanel');
+    const closeAnswerPanelBtn = document.getElementById('closeAnswerPanelBtn');
+    const answerSourceBadge = document.getElementById('answerSourceBadge');
+    const answerTermTitle = document.getElementById('answerTermTitle');
+    const answerConciseText = document.getElementById('answerConciseText');
+    const answerFlowSteps = document.getElementById('answerFlowSteps');
+    const answerKeyTakeaway = document.getElementById('answerKeyTakeaway');
+
+    // Modals DOM
+    const medalsFloorModal = document.getElementById('medalsFloorModal');
+    const openMedalsFloorBtn = document.getElementById('openMedalsFloorBtn');
+    const closeMedalsFloorBtn = document.getElementById('closeMedalsFloorBtn');
+    const tabMedalsBtn = document.getElementById('tabMedalsBtn');
+    const tabPlantFloorBtn = document.getElementById('tabPlantFloorBtn');
+    const medalsTabContent = document.getElementById('medalsTabContent');
+    const plantFloorTabContent = document.getElementById('plantFloorTabContent');
+    const medalsGrid = document.getElementById('medalsGrid');
+    const medalScoreSummary = document.getElementById('medalScoreSummary');
+    const floorNumberLabel = document.getElementById('floorNumberLabel');
+    const floorCapacityLabel = document.getElementById('floorCapacityLabel');
+    const floorRewardStatus = document.getElementById('floorRewardStatus');
+    const claimFloorRewardBtn = document.getElementById('claimFloorRewardBtn');
+
+    const statsModal = document.getElementById('statsModal');
+    const openStatsBtn = document.getElementById('openStatsBtn');
+    const closeStatsBtn = document.getElementById('closeStatsBtn');
+    const doneStatsBtn = document.getElementById('doneStatsBtn');
+    const clearStatsBtn = document.getElementById('clearStatsBtn');
+    const metricRankPill = document.getElementById('metricRankPill');
+    const metricTitleText = document.getElementById('metricTitleText');
+    const metricSubStats = document.getElementById('metricSubStats');
+    const metricNextExpText = document.getElementById('metricNextExpText');
+    const metricExpBarFill = document.getElementById('metricExpBarFill');
+    const studyQuestsList = document.getElementById('studyQuestsList');
+    const statTodayHours = document.getElementById('statTodayHours');
+    const statCurrentStreak = document.getElementById('statCurrentStreak');
+    const statBestStreak = document.getElementById('statBestStreak');
+    const statTotalRangeHours = document.getElementById('statTotalRangeHours');
+    const heatmapGrid = document.getElementById('heatmapGrid');
+    const heatmapInspector = document.getElementById('heatmapInspector');
+    const toggleSampleStreakBtn = document.getElementById('toggleSampleStreakBtn');
+    const statsSubjectBreakdown = document.getElementById('statsSubjectBreakdown');
+    const activeSessionSpanBadge = document.getElementById('activeSessionSpanBadge');
+    const currentSessionEventsList = document.getElementById('currentSessionEventsList');
+    const gapMinutesInput = document.getElementById('gapMinutesInput');
+    const gapReasonInput = document.getElementById('gapReasonInput');
+    const logMissingGapBtn = document.getElementById('logMissingGapBtn');
+    const journalEntriesList = document.getElementById('journalEntriesList');
+
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const resetCycleBtn = document.getElementById('resetCycleBtn');
+    const subjectSelectorGrid = document.getElementById('subjectSelectorGrid');
+    const selfReminderInput = document.getElementById('selfReminderInput');
+    const focusDurationInput = document.getElementById('focusDurationInput');
+    const shortBreakInput = document.getElementById('shortBreakInput');
+    const longBreakInput = document.getElementById('longBreakInput');
+    const targetSetInput = document.getElementById('targetSetInput');
+    const earlyTargetProgressText = document.getElementById('earlyTargetProgressText');
+    const endTargetEarlyBtn = document.getElementById('endTargetEarlyBtn');
+    const prayerEnabledToggle = document.getElementById('prayerEnabledToggle');
+    const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+    const autoStartToggle = document.getElementById('autoStartToggle');
+    const soundToggle = document.getElementById('soundToggle');
+    const testSoundBtn = document.getElementById('testSoundBtn');
+
+    const targetReportModal = document.getElementById('targetReportModal');
+    const reportTotalTime = document.getElementById('reportTotalTime');
+    const reportExpEarned = document.getElementById('reportExpEarned');
+    const reportWindowSummary = document.getElementById('reportWindowSummary');
+    const reportSubjectsBox = document.getElementById('reportSubjectsBox');
+    const reportHonestRemark = document.getElementById('reportHonestRemark');
+    const closeReportModalBtn = document.getElementById('closeReportModalBtn');
+
+    const rankTableModal = document.getElementById('rankTableModal');
+    const openRankTableBtn = document.getElementById('openRankTableBtn');
+    const closeRankTableBtn = document.getElementById('closeRankTableBtn');
+    const rankLeaderboardList = document.getElementById('rankLeaderboardList');
+    const rankAchievementsList = document.getElementById('rankAchievementsList');
+
+    const accountModal = document.getElementById('accountModal');
+    const openAccountBtn = document.getElementById('openAccountBtn');
+    const closeAccountBtn = document.getElementById('closeAccountBtn');
+    const accountUsernameInput = document.getElementById('accountUsernameInput');
+    const accountPasswordInput = document.getElementById('accountPasswordInput');
+    const accountStatusMsg = document.getElementById('accountStatusMsg');
+    const saveAccountBtn = document.getElementById('saveAccountBtn');
+
+    const nextPrayerPill = document.getElementById('nextPrayerPill');
+    const nextPrayerText = document.getElementById('nextPrayerText');
+
+    const floatingCardBanner = document.getElementById('floatingCardBanner');
+    const floatingCardTag = document.getElementById('floatingCardTag');
+    const floatingCardTitle = document.getElementById('floatingCardTitle');
+    const floatingCardBody = document.getElementById('floatingCardBody');
+    const closeFloatingBannerBtn = document.getElementById('closeFloatingBannerBtn');
+
+    const wakeLockBtn = document.getElementById('wakeLockBtn');
+    const wakeLockLabel = document.getElementById('wakeLockLabel');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const clockModule = document.getElementById('clockModule');
+
+    // =========================================================================
+    // 1. 3D VOLUMETRIC AMBIENT CANVAS
+    // =========================================================================
+    (function initAmbient3DCanvas() {
+      const canvas = document.getElementById('ambient3dCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+      let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0;
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+      window.addEventListener('mousemove', (e) => {
+        targetX = (e.clientX / width - 0.5) * 2;
+        targetY = (e.clientY / height - 0.5) * 2;
+      });
+
+      const particles = Array.from({ length: 36 }, () => ({
+        x: (Math.random() - 0.5) * 2.2,
+        y: (Math.random() - 0.5) * 2.2,
+        z: Math.random() * 1.8 + 0.2,
+        r: Math.random() * 1.5 + 0.5,
+        speed: Math.random() * 0.0012 + 0.00035
+      }));
+
+      let phase = 0;
+      function render3D() {
+        mouseX += (targetX - mouseX) * 0.05;
+        mouseY += (targetY - mouseY) * 0.05;
+        phase += 0.0035;
+        ctx.clearRect(0, 0, width, height);
+
+        const onBreak = bodyEl.classList.contains('break-mode');
+        const rgb = onBreak ? '59, 130, 246' : '25, 212, 247';
+
+        const horizonY = height * 0.78 + mouseY * 12;
+        const vanishX = width * 0.5 + mouseX * 30;
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rgb}, ${onBreak ? 0.04 : 0.06})`;
+        ctx.lineWidth = 1;
+        for (let i = -12; i <= 12; i++) {
+          const spread = (i / 12) * width * 1.3;
+          ctx.beginPath();
+          ctx.moveTo(vanishX + spread * 0.14, horizonY);
+          ctx.lineTo(vanishX + spread, height + 20);
+          ctx.stroke();
+        }
+        for (let r = 1; r <= 5; r++) {
+          const t = ((r + (phase * 1.2) % 1) / 6);
+          const y = horizonY + Math.pow(t, 2.1) * (height - horizonY + 20);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        for (const p of particles) {
+          p.z -= p.speed;
+          if (p.z <= 0.15) { p.z = 2.0; p.x = (Math.random() - 0.5) * 2.2; p.y = (Math.random() - 0.5) * 2.2; }
+          const scale = 1 / p.z;
+          const sx = width * 0.5 + (p.x * width * 0.45 - mouseX * 26) * scale;
+          const sy = height * 0.5 + (p.y * height * 0.45 - mouseY * 20) * scale;
+          const radius = Math.max(0.4, p.r * scale * 0.8);
+          const alpha = Math.min(0.35, (2.0 - p.z) * 0.15);
+          ctx.beginPath();
+          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${alpha})`;
+          ctx.fill();
+        }
+
+        if (window.innerWidth >= 768) {
+          clockDisplayEl.style.transform = `perspective(1000px) rotateY(${mouseX * 2.6}deg) rotateX(${-mouseY * 2.1}deg)`;
+          focusCard.style.transform = `perspective(1000px) rotateY(${mouseX * 2.3}deg) rotateX(${-mouseY * 2.0}deg)`;
+        }
+        requestAnimationFrame(render3D);
+      }
+      render3D();
+    })();
+
+    // =========================================================================
+    // 2. THREE.JS PLAIN 3D PLANT FLOOR (GROWS PLANTS AS SESSIONS COMPLETE)
+    // =========================================================================
+    const FLOOR_CAPACITY = 8;
+    let threeScene = null, threeCamera = null, threeRenderer = null, threePlantGroup = null;
+    let isDraggingFloor = false, prevPointerX = 0, floorYaw = 0.45;
+
+    function initPlantFloor3D() {
+      const container = document.getElementById('plantFloor3DCanvasWrap');
+      if (!container || !window.THREE || threeRenderer) return;
+
+      const w = container.clientWidth || 600;
+      const h = container.clientHeight || 300;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color(0x050911);
+
+      threeCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      threeCamera.position.set(0, 7.5, 11.5);
+      threeCamera.lookAt(0, 0.8, 0);
+
+      threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+      threeRenderer.setSize(w, h);
+      container.innerHTML = '';
+      container.appendChild(threeRenderer.domElement);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+      threeScene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+      dirLight.position.set(6, 12, 8);
+      threeScene.add(dirLight);
+
+      // Plain 3D floor slab with subtle edge border
+      const floorGeo = new THREE.BoxGeometry(9.2, 0.35, 6.2);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x111a26, roughness: 0.75, metalness: 0.15 });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.position.y = -0.18;
+      threeScene.add(floorMesh);
+
+      const borderGeo = new THREE.EdgesGeometry(floorGeo);
+      const borderMat = new THREE.LineBasicMaterial({ color: 0x19d4f7, transparent: true, opacity: 0.45 });
+      threeScene.add(new THREE.LineSegments(borderGeo, borderMat));
+
+      threePlantGroup = new THREE.Group();
+      threeScene.add(threePlantGroup);
+
+      rebuildPlantsOn3DFloor();
+
+      // Orbit drag handlers
+      const dom = threeRenderer.domElement;
+      dom.addEventListener('pointerdown', (e) => { isDraggingFloor = true; prevPointerX = e.clientX; });
+      window.addEventListener('pointerup', () => { isDraggingFloor = false; });
+      dom.addEventListener('pointermove', (e) => {
+        if (!isDraggingFloor) return;
+        const dx = e.clientX - prevPointerX;
+        prevPointerX = e.clientX;
+        floorYaw += dx * 0.008;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!threeRenderer || !container) return;
+        const nw = container.clientWidth || 600;
+        const nh = container.clientHeight || 300;
+        threeCamera.aspect = nw / nh;
+        threeCamera.updateProjectionMatrix();
+        threeRenderer.setSize(nw, nh);
+      });
+
+      function animateFloor() {
+        requestAnimationFrame(animateFloor);
+        if (!isDraggingFloor) floorYaw += 0.0022;
+        const radius = 12.2;
+        threeCamera.position.x = Math.sin(floorYaw) * radius;
+        threeCamera.position.z = Math.cos(floorYaw) * radius;
+        threeCamera.lookAt(0, 0.8, 0);
+        threeRenderer.render(threeScene, threeCamera);
+      }
+      animateFloor();
+    }
+
+    function rebuildPlantsOn3DFloor() {
+      if (!threePlantGroup) return;
+      while (threePlantGroup.children.length > 0) {
+        threePlantGroup.remove(threePlantGroup.children[0]);
+      }
+
+      const count = Math.min(FLOOR_CAPACITY, state.plantsOnCurrentFloor || 0);
+      const slotCoords = [
+        [-3.1, -1.6], [-1.05, -1.6], [1.05, -1.6], [3.1, -1.6],
+        [-3.1, 1.6],  [-1.05, 1.6],  [1.05, 1.6],  [3.1, 1.6]
+      ];
+      const foliageColors = [0x10b981, 0x22d3ee, 0x34d399, 0x38bdf8, 0xa78bfa, 0xf472b6, 0x2dd4bf, 0x60a5fa];
+
+      for (let i = 0; i < count; i++) {
+        const [px, pz] = slotCoords[i] || [0, 0];
+        const plant = new THREE.Group();
+        plant.position.set(px, 0, pz);
+
+        // Planter pot
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.32, 0.45, 16),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+        );
+        pot.position.y = 0.225;
+        plant.add(pot);
+
+        // Stem
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.11, 0.85, 10),
+          new THREE.MeshStandardMaterial({ color: 0x059669 })
+        );
+        stem.position.y = 0.85;
+        plant.add(stem);
+
+        // Crown (varies by plant index)
+        const col = foliageColors[(i + (state.currentFloorNumber || 1)) % foliageColors.length];
+        const crownMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 });
+        const crown = i % 2 === 0
+          ? new THREE.ConeGeometry(0.75, 1.35, 7)
+          : new THREE.IcosahedronGeometry(0.68, 0);
+        const crownMesh = new THREE.Mesh(crown, crownMat);
+        crownMesh.position.y = 1.65;
+        plant.add(crownMesh);
+
+        threePlantGroup.add(plant);
+      }
+
+      floorNumberLabel.textContent = `FLOOR #${state.currentFloorNumber || 1}`;
+      floorCapacityLabel.textContent = `Plants: ${count} / ${FLOOR_CAPACITY} on floor`;
+      if (count >= FLOOR_CAPACITY) {
+        floorRewardStatus.textContent = 'Floor full! Claim your +250 EXP Floor Reward to open the next 3D floor.';
+        claimFloorRewardBtn.disabled = false;
+      } else {
+        floorRewardStatus.textContent = `${FLOOR_CAPACITY - count} more study block(s) needed for Floor Reward (+250 EXP)`;
+        claimFloorRewardBtn.disabled = true;
+      }
+    }
+
+    claimFloorRewardBtn.addEventListener('click', () => {
+      if ((state.plantsOnCurrentFloor || 0) < FLOOR_CAPACITY) return;
+      state.currentFloorNumber = (state.currentFloorNumber || 1) + 1;
+      state.plantsOnCurrentFloor = 0;
+      state.floorRewardsClaimed = (state.floorRewardsClaimed || 0) + 1;
+      state.exp = (state.exp || 0) + 250;
+      state.score = (state.score || 0) + 400;
+      saveState();
+      rebuildPlantsOn3DFloor();
+      updateHeaderAndAccountUI();
+      showFloatingBanner({
+        tag: 'Floor Reward Claimed',
+        title: `Advanced to 3D Floor #${state.currentFloorNumber}`,
+        body: '+250 EXP & +400 Score awarded for completing the botanical floor.',
+        duration: 4500
+      });
+    });
+
+    // =========================================================================
+    // 3. SMART SEARCH WITH GOOGLE-STYLE AUTOCOMPLETE & SCHEMATIC FLOWS
+    // =========================================================================
+    // Search autocomplete and answer panel
+    function renderSearchSuggestions(query) {
+      const q = (query || '').trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', q.length === 0);
+
+      if (!q) {
+        searchSuggestionsDropdown.classList.add('hidden');
+        return;
+      }
+
+      const matches = MEDICAL_KNOWLEDGE.filter(item =>
+        item.term.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.concise.toLowerCase().includes(q)
+      ).slice(0, 6);
+
+      searchSuggestionsList.innerHTML = '';
+      if (matches.length === 0) {
+        const customRow = document.createElement('button');
+        customRow.type = 'button';
+        customRow.className = 'w-full px-3.5 py-2.5 text-left text-xs text-cyan-200 hover:bg-cyan-500/10 flex items-center justify-between';
+        customRow.innerHTML = `<span>Search concept: <strong class="text-white">"${query}"</strong></span><span class="font-mono-tech text-[10px] text-cyan-400">ENTER ↵</span>`;
+        customRow.addEventListener('click', () => executeSearch(query));
+        searchSuggestionsList.appendChild(customRow);
+      } else {
+        matches.forEach(item => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full px-3.5 py-2 text-left hover:bg-cyan-500/10 flex items-center justify-between gap-2 transition';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${item.term}</div>
+              <div class="text-[10px] text-slate-400 truncate">${item.category}</div>
+            </div>
+            <span class="text-[10px] font-mono-tech text-cyan-300 shrink-0">FLOW</span>
+          `;
+          row.addEventListener('click', () => {
+            smartSearchInput.value = item.term;
+            searchSuggestionsDropdown.classList.add('hidden');
+            displaySearchResult(item, 'Local Medical & Flow Index');
+          });
+          searchSuggestionsList.appendChild(row);
+        });
+      }
+
+      searchSuggestionsDropdown.classList.remove('hidden');
+    }
+
+    function buildFallbackSchematicEntry(queryText) {
+      const clean = queryText.trim();
+      const parts = clean.split(/\s+(?:->|to|vs|in|and|causes|leads to)\s+/i);
+      const flow = parts.length >= 2
+        ? parts.slice(0, 5)
+        : ['Clinical / Study Input', `Core Concept: ${clean}`, 'Pathway / Mechanism Step', 'Key Exam / Practical Application'];
+
+      return {
+        term: clean,
+        category: 'Concise Study Breakdown',
+        concise: `${clean} — broken down into a concise step-by-step schematic so you can grasp the mechanism quickly without leaving StandBy.`,
+        flow,
+        takeaway: 'Tip: Add a Gemini API key in Settings for live generative explanations on any custom query.'
+      };
+    }
+
+    async function executeSearch(queryText) {
+      const q = (queryText || '').trim();
+      if (!q) return;
+      searchSuggestionsDropdown.classList.add('hidden');
+
+      const exactOrPartial = MEDICAL_KNOWLEDGE.find(m => m.term.toLowerCase() === q.toLowerCase())
+        || MEDICAL_KNOWLEDGE.find(m => m.term.toLowerCase().includes(q.toLowerCase()));
+
+      if (exactOrPartial && !state.geminiApiKey) {
+        displaySearchResult(exactOrPartial, 'Local Medical & Flow Index');
+        return;
+      }
+
+      if (state.geminiApiKey) {
+        try {
+          answerSourceBadge.textContent = 'GEMINI AI · CONCISE FLOW';
+          answerTermTitle.textContent = q;
+          answerConciseText.textContent = 'Synthesizing concise explanation & schematic flow...';
+          answerFlowSteps.innerHTML = '';
+          answerKeyTakeaway.textContent = '';
+          searchAnswerPanel.classList.remove('hidden');
+
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+          const payload = {
+            contents: [{
+              parts: [{
+                text: `Answer concisely for a medical student studying "${q}". Reply strictly in JSON with keys: "concise" (1-2 short clear sentences), "flow" (array of 3-5 short step labels showing mechanism/process flow), and "takeaway" (one crisp exam/practical pearl).`
+              }]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          };
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            const parsed = JSON.parse(rawText);
+            displaySearchResult({
+              term: q,
+              category: 'Gemini Concise Schematic',
+              concise: parsed.concise || '',
+              flow: Array.isArray(parsed.flow) ? parsed.flow : [q, 'Mechanism', 'Outcome'],
+              takeaway: parsed.takeaway || ''
+            }, 'Gemini Live');
+            return;
+          }
+        } catch (err) {
+          // Graceful fallback to local schematic generator
+        }
+      }
+
+      const fallback = exactOrPartial || buildFallbackSchematicEntry(q);
+      displaySearchResult(fallback, 'Offline Medical & Flow Engine');
+    }
+
+    function displaySearchResult(entry, sourceLabel) {
+      answerSourceBadge.textContent = `${sourceLabel} · ${entry.category}`;
+      answerTermTitle.textContent = entry.term;
+      answerConciseText.textContent = entry.concise;
+      answerFlowSteps.innerHTML = '';
+
+      (entry.flow || []).forEach((step, idx) => {
+        const node = document.createElement('div');
+        node.className = 'px-2.5 py-1.5 rounded-xl bg-[#0c1d2c] border border-cyan-500/30 text-[11px] font-medium text-cyan-100 flex items-center gap-1.5';
+        node.innerHTML = `<span class="font-mono-tech text-[10px] text-cyan-400">${idx + 1}.</span><span>${step}</span>`;
+        answerFlowSteps.appendChild(node);
+
+        if (idx < entry.flow.length - 1) {
+          const arrow = document.createElement('span');
+          arrow.className = 'text-cyan-400/70 text-xs font-mono-tech text-center';
+          arrow.textContent = '→';
+          answerFlowSteps.appendChild(arrow);
+        }
+      });
+
+      answerKeyTakeaway.textContent = entry.takeaway || '';
+      searchAnswerPanel.classList.remove('hidden');
+    }
+
+    smartSearchInput.addEventListener('input', (e) => renderSearchSuggestions(e.target.value));
+    smartSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        executeSearch(smartSearchInput.value);
+      } else if (e.key === 'Escape') {
+        searchSuggestionsDropdown.classList.add('hidden');
+        smartSearchInput.blur();
+      }
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      smartSearchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchSuggestionsDropdown.classList.add('hidden');
+      searchAnswerPanel.classList.add('hidden');
+    });
+
+    closeAnswerPanelBtn.addEventListener('click', () => searchAnswerPanel.classList.add('hidden'));
 
     // INITIALIZATION
     // =========================================================================

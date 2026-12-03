@@ -1341,6 +1341,11 @@
       subjectMcqs: {},
       studyXp: 0,
       sessionHistory: [],
+      // Event ledger for the Daily Operations Report; legacy completed sessions remain untouched.
+      sessionEvents: [],
+      activeSessionId: null,
+      activeSessionElapsedMs: 0,
+      activeSessionRunStartedAt: null,
       activeSessionStartedAt: null,
       lastFocusEndedAt: null,
       activeSessionGapMinutes: null,
@@ -1378,6 +1383,10 @@
           totalSubjectMinutes: parsed.totalSubjectMinutes || {},
           subjectMcqs: parsed.subjectMcqs || {},
           sessionHistory: Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [],
+          sessionEvents: Array.isArray(parsed.sessionEvents) ? parsed.sessionEvents.slice(-1500) : [],
+          activeSessionId: parsed.activeSessionId || null,
+          activeSessionElapsedMs: Math.max(0, Number(parsed.activeSessionElapsedMs) || 0),
+          activeSessionRunStartedAt: parsed.activeSessionRunStartedAt || null,
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
           journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
           absenceNotes: Array.isArray(parsed.absenceNotes) ? parsed.absenceNotes : [],
@@ -1405,6 +1414,17 @@
       [ { idx: 16, type: 'focus' }, { idx: 17, type: 'short' }, { idx: 18, type: 'focus' } ]
     ];
     const CYCLE_SEQUENCE = CYCLE_GROUPS.flat().map(item => item.type);
+
+    // A page reload must never count time spent with the browser closed as study time.
+    // Convert any persisted running segment into a recovered pause before the timer starts.
+    if (state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+      const recoveredAt = new Date().toISOString();
+      const startedRunAt = Date.parse(state.activeSessionRunStartedAt);
+      if (Number.isFinite(startedRunAt)) state.activeSessionElapsedMs = Math.max(0, Number(state.activeSessionElapsedMs) || 0) + Math.max(0, Date.now() - startedRunAt);
+      state.activeSessionRunStartedAt = null;
+      state.sessionEvents = (state.sessionEvents || []).concat({ id: 'recovery-' + Date.now().toString(36), type: 'recovered_pause', at: recoveredAt, sessionId: state.activeSessionId || null, subjectId: state.activeSubject || 'general', elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || 0), reason: 'Page reloaded; offline time excluded' }).slice(-1500);
+      saveState();
+    }
 
     // Runtime timer state
     let isRunning = false;
@@ -1901,6 +1921,18 @@
       updateTimerUI();
     }
 
+    function appendSessionEvent(type, details = {}) {
+      const event = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type, at: new Date().toISOString(), sessionId: state.activeSessionId || null, subjectId: state.activeSubject || 'general', ...details };
+      state.sessionEvents = (state.sessionEvents || []).concat(event).slice(-1500);
+      return event;
+    }
+
+    function getActiveSessionElapsedMs(now = Date.now()) {
+      const stored = Math.max(0, Number(state.activeSessionElapsedMs) || 0);
+      const runningSince = Date.parse(state.activeSessionRunStartedAt || '');
+      return stored + (Number.isFinite(runningSince) ? Math.max(0, now - runningSince) : 0);
+    }
+
     function startTimer() {
       if (isRunning) return;
       if (getCurrentModeType() === 'focus' && !state.activeSessionStartedAt) {
@@ -1908,8 +1940,14 @@
         const previousEnd = Number(state.lastFocusEndedAt) || 0;
         state.activeSessionGapMinutes = previousEnd ? Math.max(0, (now - previousEnd) / 60000) : null;
         state.activeSessionStartedAt = new Date(now).toISOString();
-        saveState();
+        state.activeSessionId = 'ws-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+        state.activeSessionElapsedMs = 0;
+        state.activeSessionRunStartedAt = null;
+        appendSessionEvent('started', { startedAt: state.activeSessionStartedAt, targetMinutes: state.focusMinutes });
+      } else if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && !state.activeSessionRunStartedAt) {
+        appendSessionEvent('resumed', { elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || 0) });
       }
+      if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt) state.activeSessionRunStartedAt = new Date().toISOString();
       isRunning = true;
       endTimestamp = Date.now() + remainingSeconds * 1000;
 
@@ -1928,7 +1966,14 @@
       updateTimerUI();
     }
 
-    function pauseTimer() {
+    function pauseTimer(options = {}) {
+      if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+        const now = Date.now();
+        state.activeSessionElapsedMs = getActiveSessionElapsedMs(now);
+        state.activeSessionRunStartedAt = null;
+        appendSessionEvent(options.eventType || 'paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: options.reason || '' });
+        saveState();
+      }
       isRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
@@ -1974,8 +2019,12 @@
       else if (gap !== null && gap <= 10) earnedXp += 4;
       state.studyXp = Math.max(0, (state.studyXp || 0) + earnedXp);
       state.sessionHistory = (state.sessionHistory || []).concat({subjectId:subjId,startedAt,endedAt,minutes,xp:earnedXp,gapMinutes:gap,targetMinutes:state.focusMinutes}).slice(-500);
+      appendSessionEvent('completed', { startedAt, endedAt, minutes, xp: earnedXp, targetMinutes: state.focusMinutes, elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || minutes * 60000) });
       state.lastFocusEndedAt = Date.parse(endedAt);
       state.activeSessionStartedAt = null;
+      state.activeSessionId = null;
+      state.activeSessionElapsedMs = 0;
+      state.activeSessionRunStartedAt = null;
       state.activeSessionGapMinutes = null;
 
       // Grow 1 Blueprint Neon Tree
@@ -1986,7 +2035,8 @@
 
     function completeMilestone({ autoAdvance = false, playSound = false, isFastForward = false } = {}) {
       const wasRunning = isRunning;
-      pauseTimer();
+      const completedTypeBeforePause = getCurrentModeType();
+      pauseTimer({ eventType: completedTypeBeforePause === 'focus' ? 'completed' : 'paused' });
 
       if (playSound && state.soundEnabled) {
         playGentleChime();

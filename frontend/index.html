@@ -311,7 +311,26 @@
     .cc-rank-tier.current:after { content:'';position:absolute;inset:auto -25% -55% 25%;height:100px;background:radial-gradient(ellipse,rgba(34,211,238,.12),transparent 70%);pointer-events:none; }
     .cc-rank-ladder-intro { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(148,163,184,.12); }
     .cc-rank-tier-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px; }
-    .leaderboard-podium{position:relative;min-width:0;min-height:148px;padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(148,163,184,.14);border-radius:16px;background:rgba(12,22,34,.82);overflow:hidden}
+    .leaderboard-podium{position:relative;min-width:0;min-height:150px;padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(34,211,238,.2);border-radius:17px;background:linear-gradient(155deg,rgba(10,25,39,.96),rgba(4,12,22,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.045);overflow:hidden}
+    .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--podium-accent),transparent);opacity:.9}
+    .leaderboard-podium.rank-1{min-height:170px;--podium-accent:#22d3ee;border-color:rgba(34,211,238,.55);background:radial-gradient(ellipse at 50% 0%,rgba(34,211,238,.17),transparent 68%),linear-gradient(155deg,#0c2635,#07121e 72%);box-shadow:0 0 24px rgba(34,211,238,.12),inset 0 0 22px rgba(34,211,238,.035)}
+    .leaderboard-podium.rank-2{min-height:158px;--podium-accent:#a5b4fc;border-color:rgba(165,180,252,.3);background:radial-gradient(ellipse at 50% 0%,rgba(129,140,248,.11),transparent 68%),linear-gradient(155deg,#111d35,#07121e)}
+    .leaderboard-podium.rank-3{min-height:150px;--podium-accent:#c084fc;border-color:rgba(192,132,252,.28);background:radial-gradient(ellipse at 50% 0%,rgba(192,132,252,.1),transparent 68%),linear-gradient(155deg,#211832,#07121e)}
+    .leaderboard-medal{width:36px;height:36px;display:grid;place-items:center;position:relative;margin-bottom:9px;border-radius:50%;font:700 14px 'JetBrains Mono',monospace;color:#07121e;background:#a5b4fc;border:1px solid rgba(255,255,255,.35);box-shadow:0 0 14px rgba(165,180,252,.24)}
+    .rank-2 .leaderboard-medal{background:#a5b4fc;color:#10162b;box-shadow:0 0 14px rgba(165,180,252,.24)}
+    .rank-3 .leaderboard-medal{background:#c084fc;color:#1b1029;box-shadow:0 0 14px rgba(192,132,252,.22)}
+    .leaderboard-winner-mark{font:900 30px 'JetBrains Mono',monospace;letter-spacing:-.12em;line-height:1;color:#67e8f9;text-shadow:0 0 7px rgba(34,211,238,.85),0 0 22px rgba(34,211,238,.45);margin-bottom:12px;padding-right:.12em}
+    .leaderboard-place{font-size:8px;letter-spacing:.16em;font-weight:800;color:var(--podium-accent);text-transform:uppercase}
+    .leaderboard-podium-name{max-width:100%;font-size:11px;font-weight:750;color:#edfaff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
+    .leaderboard-score{font:750 18px 'JetBrains Mono',monospace;color:#a5f3fc;margin-top:6px;text-shadow:0 0 12px rgba(34,211,238,.24)}
+    .leaderboard-podium.rank-1 .leaderboard-score{font-size:20px;color:#a5f3fc}
+    .leaderboard-podium-meta{font-size:9px;color:#9aafc2;margin-top:5px}
+    .leaderboard-podium-xp{font-size:9px;color:#c4b5fd;margin-top:3px}
+    .search-suggestion-active{background:rgba(34,211,238,.13);box-shadow:inset 2px 0 #22d3ee}
+    #searchSuggestionsDropdown{border-color:rgba(34,211,238,.22);box-shadow:0 18px 48px rgba(0,0,0,.65),0 0 22px rgba(34,211,238,.07)}
+    #searchSuggestionsList button{min-height:43px}
+    #searchSuggestionsList button:hover{background:rgba(34,211,238,.09)}
+    
     .leaderboard-podium:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--podium-accent);opacity:.72}
     .leaderboard-podium.rank-1{min-height:166px;--podium-accent:#c9a85b;border-color:rgba(201,168,91,.28);background:linear-gradient(180deg,rgba(201,168,91,.075),rgba(12,22,34,.9) 58%)}
     .leaderboard-podium.rank-2{min-height:154px;--podium-accent:#aebbc9;border-color:rgba(174,187,201,.2);background:linear-gradient(180deg,rgba(174,187,201,.055),rgba(12,22,34,.9) 58%)}
@@ -3334,8 +3353,9 @@
       podiumOrder.forEach(({ entry, rank }) => {
         if (!entry) { const spacer=document.createElement('div'); spacer.className='invisible'; podium.appendChild(spacer); return; }
         const card=document.createElement('div'); card.className='leaderboard-podium rank-'+rank;
-        const medal=document.createElement('div'); medal.className='leaderboard-medal'; medal.textContent=String(rank);
-        if(rank===1){const crown=document.createElement('span');crown.className='leaderboard-crown';crown.textContent='♛';medal.appendChild(crown);}
+        let medal;
+        if(rank===1){medal=document.createElement('div');medal.className='leaderboard-winner-mark';medal.textContent='01';}
+        else {medal=document.createElement('div');medal.className='leaderboard-medal';medal.textContent=String(rank);}
         const place=document.createElement('div'); place.className='leaderboard-place'; place.textContent=rank===1?'1ST PLACE':rank===2?'2ND PLACE':'3RD PLACE';
         const name=document.createElement('div'); name.className='leaderboard-podium-name'; name.textContent=entry.username;
         const hours=document.createElement('div'); hours.className='leaderboard-score'; hours.textContent=Number(entry.hours||0).toFixed(1)+'h';
@@ -3656,58 +3676,49 @@
 
 
     // Search autocomplete and answer panel
+    let activeSearchSuggestion = -1;
     function renderSearchSuggestions(query) {
-      const q = (query || '').trim().toLowerCase();
+      const raw = (query || '').trim();
+      const q = raw.toLowerCase();
       clearSearchBtn.classList.toggle('hidden', q.length === 0);
+      activeSearchSuggestion = -1;
+      if (!q) { searchSuggestionsDropdown.classList.add('hidden'); return; }
 
-      if (!q) {
-        searchSuggestionsDropdown.classList.add('hidden');
-        return;
-      }
-      const matches = MEDICAL_KNOWLEDGE.filter(item =>
-        item.term.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.concise.toLowerCase().includes(q)
-      ).slice(0, 6);
+      // Rank exact starts and word starts first, then partial matches like a search engine.
+      const words = q.split(/\\s+/).filter(Boolean);
+      const matches = MEDICAL_KNOWLEDGE.map(item => {
+        const term = item.term.toLowerCase();
+        const category = item.category.toLowerCase();
+        const text = item.concise.toLowerCase();
+        let score = term === q ? 100 : term.startsWith(q) ? 80 : term.includes(q) ? 60 : 0;
+        if (!score && words.every(word => term.includes(word) || category.includes(word))) score = 35;
+        if (!score && (category.includes(q) || text.includes(q))) score = 15;
+        return { item, score };
+      }).filter(match => match.score > 0)
+        .sort((a,b) => b.score-a.score || a.item.term.localeCompare(b.item.term))
+        .slice(0, 7).map(match => match.item);
 
       searchSuggestionsList.innerHTML = '';
-      if (matches.length === 0) {
-        const customRow = document.createElement('button');
-        customRow.type = 'button';
-        customRow.className = 'w-full px-3.5 py-2.5 text-left text-xs text-cyan-200 hover:bg-cyan-500/10 flex items-center justify-between';
-        const label = document.createElement('span');
-        label.textContent = 'Search concept: ';
-        const term = document.createElement('strong');
-        term.className = 'text-white';
-        term.textContent = '"' + query + '"';
-        label.appendChild(term);
-        const hint = document.createElement('span');
-        hint.className = 'font-mono-tech text-[10px] text-cyan-400';
-        hint.textContent = 'ENTER ↵';
-        customRow.append(label, hint);
-        customRow.addEventListener('click', () => executeSearch(query));
-        searchSuggestionsList.appendChild(customRow);
-      } else {
-        matches.forEach(item => {
-          const row = document.createElement('button');
-          row.type = 'button';
-          row.className = 'w-full px-3.5 py-2 text-left hover:bg-cyan-500/10 flex items-center justify-between gap-2 transition';
-          row.innerHTML = `
-            <div class="min-w-0">
-              <div class="text-xs font-semibold text-white truncate">${item.term}</div>
-              <div class="text-[10px] text-slate-400 truncate">${item.category}</div>
-            </div>
-            <span class="text-[10px] font-mono-tech text-cyan-300 shrink-0">FLOW</span>
-          `;
-          row.addEventListener('click', () => {
-            smartSearchInput.value = item.term;
-            searchSuggestionsDropdown.classList.add('hidden');
-            displaySearchResult(item, 'Local Medical & Flow Index');
-          });
-          searchSuggestionsList.appendChild(row);
-        });
-      }
+      const addRow = (label, detail, onChoose, isCustom=false) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition';
+        const left = document.createElement('span'); left.className = 'min-w-0';
+        const title = document.createElement('span'); title.className = 'block text-xs font-semibold text-slate-100 truncate'; title.textContent = label;
+        const sub = document.createElement('span'); sub.className = 'block text-[10px] text-slate-500 truncate mt-0.5'; sub.textContent = detail;
+        left.append(title, sub);
+        const hint = document.createElement('span'); hint.className = 'text-[9px] font-mono-tech text-cyan-300 shrink-0'; hint.textContent = isCustom ? 'SEARCH ↵' : 'OPEN';
+        row.append(left, hint);
+        row.addEventListener('click', onChoose);
+        searchSuggestionsList.appendChild(row);
+      };
 
+      matches.forEach(item => addRow(item.term, item.category, () => {
+        smartSearchInput.value = item.term;
+        searchSuggestionsDropdown.classList.add('hidden');
+        displaySearchResult(item, 'Local Medical & Flow Index');
+      }));
+      addRow(raw, matches.length ? 'Search this exact phrase' : 'Search medical concept', () => executeSearch(raw), true);
       searchSuggestionsDropdown.classList.remove('hidden');
     }
 
@@ -3825,12 +3836,21 @@
     clearSearchBtn.disabled = false;
     smartSearchInput.addEventListener('input', (e) => renderSearchSuggestions(e.target.value));
     smartSearchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      const rows = [...searchSuggestionsList.querySelectorAll('button')];
+      if (e.key === 'ArrowDown' && !searchSuggestionsDropdown.classList.contains('hidden')) {
+        e.preventDefault(); activeSearchSuggestion = Math.min(activeSearchSuggestion + 1, rows.length - 1);
+        rows.forEach((row,index) => row.classList.toggle('search-suggestion-active', index === activeSearchSuggestion));
+        rows[activeSearchSuggestion]?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp' && !searchSuggestionsDropdown.classList.contains('hidden')) {
+        e.preventDefault(); activeSearchSuggestion = Math.max(activeSearchSuggestion - 1, 0);
+        rows.forEach((row,index) => row.classList.toggle('search-suggestion-active', index === activeSearchSuggestion));
+        rows[activeSearchSuggestion]?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
         e.preventDefault();
-        executeSearch(smartSearchInput.value);
+        if (activeSearchSuggestion >= 0 && rows[activeSearchSuggestion]) rows[activeSearchSuggestion].click();
+        else executeSearch(smartSearchInput.value);
       } else if (e.key === 'Escape') {
-        searchSuggestionsDropdown.classList.add('hidden');
-        smartSearchInput.blur();
+        searchSuggestionsDropdown.classList.add('hidden'); smartSearchInput.blur();
       }
     });
 

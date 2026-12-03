@@ -1207,6 +1207,13 @@
       dailyMinutes: {},
       // All-time subject minutes map: subjectId -> minutes
       totalSubjectMinutes: {},
+      totalMcqs: 0,
+      subjectMcqs: {},
+      studyXp: 0,
+      sessionHistory: [],
+      activeSessionStartedAt: null,
+      lastFocusEndedAt: null,
+      activeSessionGapMinutes: null,
       // Planted Blueprint Trees array: { id, subjectId, minutes, timestamp, speciesIndex, paletteIndex }
       plantedTrees: [],
       journalEntries: [],
@@ -1238,6 +1245,8 @@
           setSubjectMinutes: parsed.setSubjectMinutes || {},
           dailyMinutes: parsed.dailyMinutes || {},
           totalSubjectMinutes: parsed.totalSubjectMinutes || {},
+          subjectMcqs: parsed.subjectMcqs || {},
+          sessionHistory: Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [],
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
           journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
           prayerTimes: { ...defaultState.prayerTimes, ...(parsed.prayerTimes || {}) }
@@ -1762,6 +1771,13 @@
 
     function startTimer() {
       if (isRunning) return;
+      if (getCurrentModeType() === 'focus' && !state.activeSessionStartedAt) {
+        const now = Date.now();
+        const previousEnd = Number(state.lastFocusEndedAt) || 0;
+        state.activeSessionGapMinutes = previousEnd ? Math.max(0, (now - previousEnd) / 60000) : null;
+        state.activeSessionStartedAt = new Date(now).toISOString();
+        saveState();
+      }
       isRunning = true;
       endTimestamp = Date.now() + remainingSeconds * 1000;
 
@@ -1816,6 +1832,19 @@
       state.setFocusCompleted = (state.setFocusCompleted || 0) + 1;
       state.setMinutesAccumulated = Number(((state.setMinutesAccumulated || 0) + minutes).toFixed(2));
       state.setSubjectMinutes[subjId] = Number(((state.setSubjectMinutes[subjId] || 0) + minutes).toFixed(2));
+      const startedAt = state.activeSessionStartedAt || new Date(Date.now() - minutes * 60000).toISOString();
+      const endedAt = new Date().toISOString();
+      const gap = Number.isFinite(state.activeSessionGapMinutes) ? state.activeSessionGapMinutes : null;
+      const sizeBonus = Math.min(1.35, 1 + Math.max(0, state.focusMinutes - 30) / 240);
+      const completion = Math.min(1, minutes / Math.max(1, state.focusMinutes));
+      let earnedXp = Math.round(minutes * 1.15 * sizeBonus * (0.55 + 0.45 * completion));
+      if (gap !== null && gap <= 3) earnedXp += 8;
+      else if (gap !== null && gap <= 10) earnedXp += 4;
+      state.studyXp = Math.max(0, (state.studyXp || 0) + earnedXp);
+      state.sessionHistory = (state.sessionHistory || []).concat({subjectId:subjId,startedAt,endedAt,minutes,xp:earnedXp,gapMinutes:gap,targetMinutes:state.focusMinutes}).slice(-500);
+      state.lastFocusEndedAt = Date.parse(endedAt);
+      state.activeSessionStartedAt = null;
+      state.activeSessionGapMinutes = null;
 
       // Grow 1 Blueprint Neon Tree
       plantBlueprintTree(subjId, minutes);
@@ -2070,9 +2099,15 @@
       const totalMinutes = keys.reduce((sum, key) => sum + (Number(daily[key]) || 0), 0);
       const todayKey = toDateKey(new Date());
       const todayMinutes = Number(daily[todayKey]) || 0;
-      const score = Math.max(0, Math.floor(totalMinutes * 10));
-      const level = Math.floor(score / 500) + 1;
-      const xp = score % 500;
+      const score = Math.max(0, Math.floor(state.studyXp || totalMinutes * 10));
+      const level = Math.floor(score / 350) + 1;
+      const xp = score % 350;
+      const studyDays = keys.length;
+      const targets = Math.floor((state.sessionHistory || []).length / Math.max(1, state.targetSetFocusCount || 4));
+      const ladder = [{name:'Recruit',hours:0,days:0,targets:0},{name:'Scout',hours:8,days:4,targets:1},{name:'Assassin',hours:30,days:12,targets:4},{name:'Elite Assassin',hours:75,days:25,targets:10},{name:'Shadow Hunter',hours:150,days:45,targets:20},{name:'Master Hunter',hours:300,days:80,targets:40},{name:'Grandmaster',hours:500,days:130,targets:70}];
+      let rankIndex=0;
+      ladder.forEach((rank,i)=>{if(totalMinutes/60>=rank.hours && studyDays>=rank.days && targets>=rank.targets) rankIndex=i;});
+      const rank=ladder[rankIndex], nextRank=ladder[Math.min(rankIndex+1,ladder.length-1)];
       let streak = 0;
       const cursor = new Date();
       cursor.setHours(0, 0, 0, 0);
@@ -2085,13 +2120,15 @@
         if (el) el.textContent = value;
       };
       setText('leagueLevel', 'LVL ' + level);
+      setText('leagueRank', rank.name);
+      setText('leagueRankProgress', rankIndex===ladder.length-1 ? 'Top rank achieved' : (totalMinutes/60).toFixed(1)+' / '+nextRank.hours+'h · '+studyDays+' / '+nextRank.days+' study days · '+targets+' / '+nextRank.targets+' targets');
       setText('leagueTotalHours', (totalMinutes / 60).toFixed(1));
       setText('leagueScore', score.toLocaleString());
       setText('leagueStreak', streak + (streak === 1 ? ' day' : ' days'));
       setText('leagueTodayHours', (todayMinutes / 60).toFixed(1) + ' h');
-      setText('leagueXpLabel', xp + ' / 500 XP');
+      setText('leagueXpLabel', xp + ' / 350 XP');
       const bar = document.getElementById('leagueXpBar');
-      if (bar) bar.style.width = (xp / 500 * 100) + '%';
+      if (bar) bar.style.width = (xp / 350 * 100) + '%';
 
       const todayBlocks = (state.plantedTrees || []).filter(item => {
         const date = new Date(item.timestamp);
@@ -3079,6 +3116,7 @@
         searchSuggestionsDropdown.classList.add('hidden');
         return;
       }
+      return; // Search temporarily disabled until its service is ready.
 
       const matches = MEDICAL_KNOWLEDGE.filter(item =>
         item.term.toLowerCase().includes(q) ||
@@ -3144,6 +3182,7 @@
     }
 
     async function executeSearch(queryText) {
+      return; // Search temporarily disabled.
       const q = (queryText || '').trim();
       if (!q) return;
       searchSuggestionsDropdown.classList.add('hidden');
@@ -3227,6 +3266,11 @@
       searchAnswerPanel.classList.remove('hidden');
     }
 
+    smartSearchInput.disabled = true;
+    smartSearchInput.placeholder = 'Medical search temporarily unavailable';
+    smartSearchInput.title = 'Search will be re-enabled later';
+    smartSearchInput.classList.add('opacity-50', 'cursor-not-allowed');
+    clearSearchBtn.disabled = true;
     smartSearchInput.addEventListener('input', (e) => renderSearchSuggestions(e.target.value));
     smartSearchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -3274,7 +3318,7 @@
       }
 
       // Keep search out of The League, Stats and Settings.
-      if (isEditable || modalOpen || isForestViewOpen) return;
+      if (isEditable || modalOpen || isForestViewOpen || smartSearchInput.disabled) return;
       if (e.key.length !== 1 || e.key === ' ') return;
 
       // Only hijack ordinary printable typing; preserve browser shortcuts/navigation.

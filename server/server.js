@@ -178,6 +178,27 @@ app.get('/api/leaderboard', async (_req, res) => {
 });
 
 const medicalSearchLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const suggestionLimiter = rateLimit({ windowMs: 60 * 1000, limit: 45, standardHeaders: true, legacyHeaders: false });
+
+app.get('/api/ai/suggestions', suggestionLimiter, async (req, res) => {
+  const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+  if (query.length < 2) return res.json({ suggestions: [] });
+  try {
+    const url = new URL('https://suggestqueries.google.com/complete/search');
+    url.searchParams.set('client', 'firefox');
+    url.searchParams.set('q', query);
+    const response = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(4000) });
+    if (!response.ok) return res.json({ suggestions: [] });
+    const payload = await response.json();
+    const suggestions = Array.isArray(payload?.[1])
+      ? [...new Set(payload[1].filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean))].slice(0, 7)
+      : [];
+    return res.json({ suggestions });
+  } catch {
+    return res.json({ suggestions: [] });
+  }
+});
+
 app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   if (query.length < 2 || query.length > 500) return res.status(400).json({ error: 'Search must be 2–500 characters.' });

@@ -1235,6 +1235,7 @@
       totalSubjectMinutes: {},
       // Planted Blueprint Trees array: { id, subjectId, minutes, timestamp, speciesIndex, paletteIndex }
       plantedTrees: [],
+      journalEntries: [],
       sampleHeatmapLoaded: false,
       sampleForestLoaded: false,
       // Prayer reminders config
@@ -1264,6 +1265,7 @@
           dailyMinutes: parsed.dailyMinutes || {},
           totalSubjectMinutes: parsed.totalSubjectMinutes || {},
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
+          journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
           prayerTimes: { ...defaultState.prayerTimes, ...(parsed.prayerTimes || {}) }
         };
       } catch (e) {

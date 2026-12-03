@@ -5,35 +5,44 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const Database = require('better-sqlite3');
-const path = require('path');
-const fs = require('fs');
+const { Pool } = require('pg');
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error('JWT_SECRET must be a random secret of at least 32 characters.');
   process.exit(1);
 }
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is required. Connect a PostgreSQL database (for example, Supabase).');
+  process.exit(1);
+}
+
 const app = express();
 const port = Number(process.env.PORT || 3000);
-const dbPath = process.env.DATABASE_PATH || path.join(__dirname, 'data', 'watchly.sqlite');
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-const db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL COLLATE NOCASE UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS user_data (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    state_json TEXT NOT NULL,
-    study_minutes REAL NOT NULL DEFAULT 0,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-`);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: false },
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
+
+async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id BIGSERIAL PRIMARY KEY,
+      username VARCHAR(20) NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS user_data (
+      user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      state_json JSONB NOT NULL,
+      study_minutes DOUBLE PRECISION NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS user_data_leaderboard_idx ON user_data (study_minutes DESC);
+  `);
+}
 
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
 app.use(helmet());
@@ -45,10 +54,10 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
-
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
+
 function issueToken(user) {
-  return jwt.sign({ sub: String(user.id), username: user.username }, process.env.JWT_SECRET, { expiresIn: '12h', issuer: 'watchly-server' });
+  return jwt.sign({ sub: String(user.id), username: user.username }, process.env.JWT_SECRET, { expiresIn: '30d', issuer: 'watchly-server' });
 }
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
@@ -72,7 +81,14 @@ function totalMinutesFromState(state) {
   return Object.values(map).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
 }
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'watchly-api' }));
+app.get('/api/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, service: 'watchly-api', database: 'connected' });
+  } catch {
+    res.status(503).json({ ok: false, service: 'watchly-api', database: 'unavailable' });
+  }
+});
 
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   const { username, password } = req.body || {};
@@ -80,11 +96,15 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
   if (!validPassword(password)) return res.status(400).json({ error: 'Password must be 10–128 characters.' });
   try {
     const hash = await bcrypt.hash(password, 12);
-    const result = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').run(username, hash);
-    const user = { id: result.lastInsertRowid, username };
-    return res.status(201).json({ token: issueToken(user), user: { username } });
+    const result = await pool.query(
+      'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username',
+      [username, hash]
+    );
+    const user = result.rows[0];
+    return res.status(201).json({ token: issueToken(user), user: { username: user.username } });
   } catch (error) {
-    if (String(error.message).includes('UNIQUE')) return res.status(409).json({ error: 'That username is already taken.' });
+    if (error.code === '23505') return res.status(409).json({ error: 'That username is already taken.' });
+    console.error('Register failed:', error.message);
     return res.status(500).json({ error: 'Could not create account.' });
   }
 });
@@ -92,47 +112,65 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   const { username, password } = req.body || {};
   if (typeof username !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'Enter your username and password.' });
-  const user = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ? COLLATE NOCASE').get(username);
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) return res.status(401).json({ error: 'Incorrect username or password.' });
-  return res.json({ token: issueToken(user), user: { username: user.username } });
-});
-
-app.get('/api/sync', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT state_json, updated_at FROM user_data WHERE user_id = ?').get(Number(req.auth.sub));
-  if (!row) return res.json({ state: null, updatedAt: null });
   try {
-    return res.json({ state: JSON.parse(row.state_json), updatedAt: row.updated_at });
-  } catch {
-    return res.status(500).json({ error: 'Stored backup could not be read.' });
+    const result = await pool.query('SELECT id, username, password_hash FROM users WHERE username = $1', [username]);
+    const user = result.rows[0];
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) return res.status(401).json({ error: 'Incorrect username or password.' });
+    return res.json({ token: issueToken(user), user: { username: user.username } });
+  } catch (error) {
+    console.error('Login failed:', error.message);
+    return res.status(500).json({ error: 'Could not sign in.' });
   }
 });
 
-app.put('/api/sync', requireAuth, (req, res) => {
+app.get('/api/sync', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT state_json, updated_at FROM user_data WHERE user_id = $1', [req.auth.sub]);
+    if (!result.rowCount) return res.json({ state: null, updatedAt: null });
+    return res.json({ state: result.rows[0].state_json, updatedAt: result.rows[0].updated_at });
+  } catch (error) {
+    console.error('Sync read failed:', error.message);
+    return res.status(500).json({ error: 'Could not read your cloud backup.' });
+  }
+});
+
+app.put('/api/sync', requireAuth, async (req, res) => {
   const state = req.body && req.body.state;
   if (!state || typeof state !== 'object' || Array.isArray(state)) return res.status(400).json({ error: 'A valid study state is required.' });
   const serialized = JSON.stringify(state);
   if (Buffer.byteLength(serialized, 'utf8') > 900 * 1024) return res.status(413).json({ error: 'Backup is too large (maximum 900 KB).' });
   const minutes = totalMinutesFromState(state);
-  db.prepare(`
-    INSERT INTO user_data (user_id, state_json, study_minutes, updated_at)
-    VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-    ON CONFLICT(user_id) DO UPDATE SET
-      state_json = excluded.state_json,
-      study_minutes = excluded.study_minutes,
-      updated_at = CURRENT_TIMESTAMP
-  `).run(Number(req.auth.sub), serialized, minutes);
-  res.json({ ok: true, studyMinutes: minutes, updatedAt: new Date().toISOString() });
+  try {
+    const result = await pool.query(`
+      INSERT INTO user_data (user_id, state_json, study_minutes, updated_at)
+      VALUES ($1, $2::jsonb, $3, NOW())
+      ON CONFLICT (user_id) DO UPDATE SET
+        state_json = EXCLUDED.state_json,
+        study_minutes = EXCLUDED.study_minutes,
+        updated_at = NOW()
+      RETURNING updated_at
+    `, [req.auth.sub, serialized, minutes]);
+    res.json({ ok: true, studyMinutes: minutes, updatedAt: result.rows[0].updated_at });
+  } catch (error) {
+    console.error('Sync write failed:', error.message);
+    res.status(500).json({ error: 'Could not save your cloud backup.' });
+  }
 });
 
-app.get('/api/leaderboard', (_req, res) => {
-  const rows = db.prepare(`
-    SELECT users.username AS username, user_data.study_minutes AS minutes
-    FROM user_data JOIN users ON users.id = user_data.user_id
-    WHERE user_data.study_minutes > 0
-    ORDER BY user_data.study_minutes DESC
-    LIMIT 25
-  `).all();
-  res.json({ entries: rows.map(row => ({ username: row.username, hours: Number((row.minutes / 60).toFixed(1)) })) });
+app.get('/api/leaderboard', async (_req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT users.username, user_data.study_minutes AS minutes
+      FROM user_data JOIN users ON users.id = user_data.user_id
+      WHERE user_data.study_minutes > 0
+      ORDER BY user_data.study_minutes DESC, users.username ASC
+      LIMIT 25
+    `);
+    res.json({ entries: result.rows.map(row => ({ username: row.username, hours: Number((Number(row.minutes) / 60).toFixed(1)) })) });
+  } catch (error) {
+    console.error('Leaderboard failed:', error.message);
+    res.status(500).json({ error: 'Could not load the leaderboard.' });
+  }
 });
 
 const medicalSearchLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
@@ -167,6 +205,15 @@ app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
 
 app.use((err, _req, res, _next) => {
   if (err && err.message && err.message.includes('Origin not allowed')) return res.status(403).json({ error: 'Origin not allowed.' });
+  console.error('Unhandled request error:', err.message);
   res.status(500).json({ error: 'Unexpected server error.' });
 });
-app.listen(port, () => console.log(`Watchly API listening on port ${port}`));
+
+initializeDatabase()
+  .then(() => app.listen(port, () => console.log(`Watchly API listening on port ${port}`)))
+  .catch(error => {
+    console.error('Database initialization failed:', error.message);
+    process.exit(1);
+  });
+
+process.on('SIGTERM', async () => { await pool.end(); process.exit(0); });

@@ -3245,6 +3245,44 @@
     });
 
     closeAnswerPanelBtn.addEventListener('click', () => searchAnswerPanel.classList.add('hidden'));
+    // Global keyboard controls:
+    // - Start typing anywhere on the clock screen to jump into medical search.
+    // - Space toggles the timer, but never while editing text or viewing overlays/League.
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+      const isEditable = !!(target && (
+        target.isContentEditable ||
+        ['input', 'textarea', 'select'].includes(tag) ||
+        target.closest('[contenteditable="true"]')
+      ));
+      const modalOpen = !settingsModal.classList.contains('hidden') ||
+        !statsModal.classList.contains('hidden') ||
+        !congratsModal.classList.contains('hidden');
+
+      if (e.key === ' ' || e.code === 'Space') {
+        if (e.repeat || isEditable || modalOpen || isForestViewOpen) return;
+        // Don't steal Space from a focused button or other interactive control.
+        if (target && target.closest('button, a, [role="button"]')) return;
+        e.preventDefault();
+        if (isRunning) pauseTimer();
+        else startTimer();
+        return;
+      }
+
+      // Keep search out of The League, Stats and Settings.
+      if (isEditable || modalOpen || isForestViewOpen) return;
+      if (e.key.length !== 1 || e.key === ' ') return;
+
+      // Only hijack ordinary printable typing; preserve browser shortcuts/navigation.
+      smartSearchInput.focus();
+      smartSearchInput.value += e.key;
+      smartSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      e.preventDefault();
+    });
+
 
     // INITIALIZATION
     // =========================================================================

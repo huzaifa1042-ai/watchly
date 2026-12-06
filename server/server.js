@@ -59,7 +59,7 @@ app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true,
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 
 function issueToken(user) {
-  return jwt.sign({ sub: String(user.id), username: user.username }, process.env.JWT_SECRET, { expiresIn: '30d', issuer: 'watchly-server' });
+  return jwt.sign({ sub: String(user.id), username: user.username }, process.env.JWT_SECRET, { expiresIn: '12h', issuer: 'watchly-server' });
 }
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';

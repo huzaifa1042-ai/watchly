@@ -98,13 +98,18 @@ test('frontend keeps accessible live status and reduced-motion support', () => {
 });
 
 
-test('Watchly Mini is a compact single-timer window with one start/pause control', () => {
+test('Watchly Mini switches between compact and expanded views with icon-only timer control', () => {
   assert.match(html, /id="openWatchlyMiniBtn"/);
-  assert.match(html, /documentPictureInPicture\.requestWindow\(\{width:190,height:112\}\)/);
+  assert.match(html, /documentPictureInPicture\.requestWindow\(\{width:210,height:116\}\)/);
   assert.match(html, /id="miniTimer"/);
   assert.match(html, /id="miniAction"/);
+  assert.match(html, /id="miniToggle"/);
+  assert.match(html, /id="miniClock"/);
+  assert.match(html, /id="miniMode"/);
+  assert.match(html, /id="miniProgress"/);
   assert.match(html, /startPauseBtn\.click\(\)/);
-  assert.doesNotMatch(html, /miniModeToggle|watchlyMiniMode|getWatchlyClockText/);
+  assert.match(html, /miniShell\.classList\.toggle\('compact'\)/);
+  assert.match(html, /action\.innerHTML = isRunning/);
   assert.match(html, /watchlyMiniWindow\.addEventListener\('pagehide'/);
 });
 

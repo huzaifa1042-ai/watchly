@@ -137,3 +137,9 @@ test('pagehide freezes the timer and checkpoints focus time through the shared p
   assert.match(html, /window\.addEventListener\('pagehide', \(\) => \{[\s\S]*?remainingSeconds = Math\.max\(0, Math\.ceil\(\(endTimestamp - Date\.now\(\)\) \/ 1000\)\);[\s\S]*?pauseTimer\(\{ eventType: 'paused', reason: 'Page hidden or reloaded' \}\);[\s\S]*?\}\);/);
   assert.match(html, /function pauseTimer\(options = \{\}\)[\s\S]*?clearInterval\(timerInterval\);[\s\S]*?timerInterval = null;/);
 });
+
+
+test('small-phone profile metrics reflow without changing desktop layout', () => {
+  assert.match(html, /@media \(max-width: 380px\)[\s\S]*?#cc-overview \.grid\.grid-cols-3\.gap-2\.mb-4\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(html, /#cc-overview \.grid\.grid-cols-3\.gap-2\.mb-4 > :last-child\s*\{\s*grid-column: 1 \/ -1/);
+});

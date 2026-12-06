@@ -69,6 +69,7 @@ test('timer recovery persists countdown state and checkpoints active study time'
 
 test('cloud sync uses optimistic versions and retries conflicts', () => {
   assert.match(server, /version BIGINT NOT NULL DEFAULT 1/);
+  assert.match(server, /SELECT \$1, \$2::jsonb, \$3, NOW\(\), 1\s+WHERE \$4 = 0/);
   assert.match(server, /user_data\.version = \$4/);
   assert.match(server, /Number\.isSafeInteger\(expectedVersion\)/);
   assert.match(server, /A valid cloud backup version is required/);

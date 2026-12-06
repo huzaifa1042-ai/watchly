@@ -64,7 +64,7 @@ test('timer recovery persists countdown state and checkpoints active study time'
   assert.match(html, /state\.timerRemainingSeconds = remainingSeconds/);
   assert.match(html, /Page reloaded; offline time excluded/);
   assert.match(html, /state\.activeSessionElapsedMs = getActiveSessionElapsedMs\(\)/);
-  assert.match(html, /window\.addEventListener\('pagehide',[\s\S]*?saveState\(\);\s*\}\);/);
+  assert.match(html, /window\.addEventListener\('pagehide',[\s\S]*?pauseTimer\(\{ eventType: 'paused', reason: 'Page hidden or reloaded' \}\);[\s\S]*?\}\);/);
 });
 
 test('cloud sync uses optimistic versions and retries conflicts', () => {
@@ -127,4 +127,10 @@ test('ambient animation pauses in hidden tabs and respects reduced-motion prefer
 test('low-frequency clock and mini-window refreshes avoid unnecessary half-second polling', () => {
   assert.match(html, /setInterval\(updateDigitalClock, 1000\)/);
   assert.match(html, /watchlyMiniInterval=setInterval\(updateWatchlyMiniWindow,1000\)/);
+});
+
+
+test('pagehide freezes the timer and checkpoints focus time through the shared pause path', () => {
+  assert.match(html, /window\.addEventListener\('pagehide', \(\) => \{[\s\S]*?remainingSeconds = Math\.max\(0, Math\.ceil\(\(endTimestamp - Date\.now\(\)\) \/ 1000\)\);[\s\S]*?pauseTimer\(\{ eventType: 'paused', reason: 'Page hidden or reloaded' \}\);[\s\S]*?\}\);/);
+  assert.match(html, /function pauseTimer\(options = \{\}\)[\s\S]*?clearInterval\(timerInterval\);[\s\S]*?timerInterval = null;/);
 });

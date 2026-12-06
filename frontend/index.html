@@ -356,6 +356,10 @@
       .cc-rank-ladder { grid-template-columns:1fr; }
     }
   
+    .watchly-mini-chart svg{display:block;width:100%;height:auto;max-height:172px;overflow:visible}
+    .watchly-mini-chart text{font-family:'Inter',sans-serif}
+    @media(max-width:560px){.watchly-mini-chart svg{max-height:158px}}
+    
     /* Clear keyboard focus without changing the visual identity. */
     :focus-visible { outline: 2px solid rgba(34, 211, 238, .95); outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) {
@@ -561,6 +565,9 @@
                   <rect x="20" y="6" width="2" height="12" rx="1"/>
                 </svg>
               </button>
+              <button id="openWatchlyMiniBtn" type="button" title="Open Watchly Mini floating window" aria-label="Open Watchly Mini" class="icon-action-btn h-[42px] sm:h-[46px] px-3 rounded-full bg-cyan-950/45 hover:bg-cyan-900/60 border border-cyan-400/20 text-cyan-100 hover:text-cyan-200 flex items-center justify-center gap-1.5 text-xs font-semibold">
+                <span aria-hidden="true">▣</span><span>Mini</span>
+              </button>
             </div>
           </div>
         </div>
@@ -702,7 +709,16 @@
             <p class="text-[9px] text-slate-500 mt-2">Each column represents one week. Brighter days mean more focused study time.</p>
           </div>
         </div>
-        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-4">
+          <div class="min-w-0 rounded-2xl bg-black/20 border border-white/[.06] p-3">
+            <div class="flex items-center justify-between gap-2 mb-1"><div><div class="text-[10px] uppercase tracking-wider text-cyan-300">Study momentum</div><div class="text-[9px] text-slate-500">Last 14 days · hours per day</div></div><span class="text-[9px] text-slate-500">TREND</span></div>
+            <div id="ccStudyTrendChart" class="w-full min-h-[150px]" role="img" aria-label="Study hours over the last fourteen days"></div>
+          </div>
+          <div class="min-w-0 rounded-2xl bg-black/20 border border-white/[.06] p-3">
+            <div class="flex items-center justify-between gap-2 mb-1"><div><div class="text-[10px] uppercase tracking-wider text-indigo-300">Mastery radar</div><div class="text-[9px] text-slate-500">Subject-wise study distribution</div></div><span class="text-[9px] text-slate-500">BALANCE</span></div>
+            <div id="ccMasteryRadar" class="w-full min-h-[150px]" role="img" aria-label="Radar chart showing study time across subjects"></div>
+          </div>
+        </div>
         <div class="mt-4 rounded-2xl bg-black/20 border border-white/[.06] p-3">
           <div class="text-[10px] uppercase tracking-wider text-indigo-300 mb-3">Recent focus log</div>
           <div id="ccRecentSessions" class="space-y-2"><p class="text-[10px] text-slate-500">Completed sessions will appear here.</p></div>
@@ -1960,6 +1976,71 @@
       }
     }
 
+    let watchlyMiniWindow = null;
+    let watchlyMiniInterval = null;
+    let watchlyMiniMode = 'minimal';
+
+    function getWatchlyClockText() {
+      const now = new Date();
+      return now.toLocaleTimeString([], {hour: state.use24Hour ? '2-digit' : 'numeric', minute:'2-digit', hour12: !state.use24Hour});
+    }
+
+    function updateWatchlyMiniWindow() {
+      if (!watchlyMiniWindow || watchlyMiniWindow.closed) return;
+      const doc = watchlyMiniWindow.document;
+      const clock = doc.getElementById('miniClock');
+      const timer = doc.getElementById('miniTimer');
+      const mode = doc.getElementById('miniMode');
+      const subject = doc.getElementById('miniSubject');
+      const progress = doc.getElementById('miniProgress');
+      const fullDetails = doc.getElementById('miniDetails');
+      const toggle = doc.getElementById('miniModeToggle');
+      if (!clock || !timer || !mode) return;
+      clock.textContent = getWatchlyClockText();
+      timer.textContent = formatTimer(remainingSeconds);
+      mode.textContent = getStepLabel(state.currentStepIndex);
+      subject.textContent = getSubjectMeta(state.activeSubject).name;
+      progress.style.width = Math.max(0,Math.min(100,(remainingSeconds/Math.max(1,totalDurationSeconds))*100))+'%';
+      doc.getElementById('miniAction').textContent = isRunning ? 'Pause' : 'Start';
+      doc.getElementById('miniAction').setAttribute('aria-label',isRunning?'Pause timer':'Start timer');
+      doc.getElementById('miniStatus').textContent = isRunning ? 'SESSION RUNNING' : 'READY WHEN YOU ARE';
+      fullDetails.hidden = watchlyMiniMode === 'minimal';
+      toggle.textContent = watchlyMiniMode === 'minimal' ? 'Mini Watchly' : 'Minimal Timer';
+      doc.body.classList.toggle('mini-full',watchlyMiniMode === 'full');
+    }
+
+    async function openWatchlyMini() {
+      if (!('documentPictureInPicture' in window) || !window.documentPictureInPicture.requestWindow) {
+        showFloatingBanner({tag:'Mini Window',title:'Picture-in-Picture is not available',body:'Please use an up-to-date Chromium browser. Watchly will continue working normally.',duration:4200});
+        return;
+      }
+      try {
+        if (watchlyMiniWindow && !watchlyMiniWindow.closed) {
+          watchlyMiniWindow.focus();
+          return;
+        }
+        watchlyMiniWindow = await window.documentPictureInPicture.requestWindow({width:300,height:205});
+        const doc = watchlyMiniWindow.document;
+        doc.title = 'Watchly Mini';
+        doc.head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap");*{box-sizing:border-box}body{margin:0;padding:14px;background:radial-gradient(circle at 50% 0%,#172230 0%,#0b111a 65%,#060a10 100%);color:#fff;font-family:Inter,sans-serif;overflow:hidden;border:1px solid rgba(25,212,247,.15)}.shell{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:12px;background:rgba(5,12,20,.55);box-shadow:0 12px 35px #0009,inset 0 1px #ffffff0d}.brand{display:flex;align-items:center;justify-content:space-between;color:#91a4b8;font-size:9px;letter-spacing:.18em;font-weight:700}.clock{font:700 37px Fredoka,sans-serif;letter-spacing:-.04em;text-align:center;margin:6px 0 0;color:#f8bbd0;text-shadow:0 0 18px #f8bbd02e}.timer{font:700 42px Oswald,sans-serif;text-align:center;line-height:1.1;background:linear-gradient(180deg,#29e2ff,#06b6d4);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #19d4f738)}.mode{text-align:center;color:#91a4b8;font-size:9px;letter-spacing:.16em;margin:2px 0 8px}.bar{height:4px;background:#1b2e3b;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#19d4f7,#0ea5e9);transition:width .25s}.controls{display:flex;gap:7px;margin-top:10px}.btn{flex:1;border:1px solid #ffffff18;border-radius:999px;padding:8px 10px;background:#ffffff0a;color:#dbeafe;font:600 11px Inter;cursor:pointer}.btn.primary{background:linear-gradient(115deg,#19d4f7,#44b5fb 55%,#7399ff);color:#07131d;border:0}.status{text-align:center;font-size:8px;letter-spacing:.13em;color:#668397;margin-top:9px}.details{display:none;margin-top:8px;text-align:center;color:#a9bac9;font-size:10px}.mini-full .details{display:block}.mini-full .clock{font-size:29px;margin-top:4px}.mini-full .timer{font-size:37px}.mini-full .shell{padding:10px}.details strong{color:#d9f8ff;font-weight:600} </style>';
+        doc.body.innerHTML = '<div class="shell"><div class="brand"><span>WATCHLY</span><span>FOCUS COMPANION</span></div><div id="miniClock" class="clock">12:00</div><div id="miniTimer" class="timer">25:00</div><div id="miniMode" class="mode">FOCUS TIME</div><div class="bar"><span id="miniProgress"></span></div><div id="miniDetails" class="details" hidden>SUBJECT · <strong id="miniSubject">General</strong></div><div class="controls"><button id="miniAction" class="btn primary" type="button">Start</button><button id="miniModeToggle" class="btn" type="button">Mini Watchly</button></div><div id="miniStatus" class="status">READY WHEN YOU ARE</div></div>';
+        doc.getElementById('miniAction').addEventListener('click',()=>startPauseBtn.click());
+        doc.getElementById('miniModeToggle').addEventListener('click',()=>{
+          watchlyMiniMode = watchlyMiniMode === 'minimal' ? 'full' : 'minimal';
+          watchlyMiniWindow.resizeTo(300,watchlyMiniMode === 'full' ? 280 : 205);
+          updateWatchlyMiniWindow();
+        });
+        watchlyMiniWindow.addEventListener('pagehide',()=>{
+          if(watchlyMiniInterval) clearInterval(watchlyMiniInterval);
+          watchlyMiniInterval=null; watchlyMiniWindow=null;
+        });
+        updateWatchlyMiniWindow();
+        watchlyMiniInterval=setInterval(updateWatchlyMiniWindow,500);
+      } catch(error) {
+        showFloatingBanner({tag:'Mini Window',title:'Could not open Watchly Mini',body:error.message || 'Your browser may block floating picture-in-picture windows.',duration:4200});
+      }
+    }
+
     function updateTimerUI() {
       timerDisplayBtn.textContent = formatTimer(remainingSeconds);
       modeCycleBtn.textContent = getStepLabel(state.currentStepIndex);
@@ -2376,6 +2457,40 @@
       forestCountBadge.textContent = unlocked;
     }
 
+    function renderProgressCharts() {
+      const trendHost = document.getElementById('ccStudyTrendChart');
+      const radarHost = document.getElementById('ccMasteryRadar');
+      if (!trendHost || !radarHost) return;
+      const daily = state.dailyMinutes || {};
+      const days = [];
+      for (let offset = 13; offset >= 0; offset--) {
+        const date = new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate() - offset);
+        days.push({ label: date.toLocaleDateString([], {weekday:'short'}), value: Math.max(0, Number(daily[toDateKey(date)]) || 0) / 60 });
+      }
+      const maxHours = Math.max(1, ...days.map(day => day.value));
+      const pts = days.map((day,index) => {
+        const x = 12 + index * 20;
+        const y = 118 - (day.value / maxHours) * 88;
+        return {x,y,day};
+      });
+      const line = pts.map(point => point.x + ',' + point.y).join(' ');
+      const area = '12,118 ' + line + ' 272,118';
+      const labels = pts.filter((_,i)=>i%3===0 || i===13).map(p=>'<text x="'+p.x+'" y="139" fill="#718096" font-size="8" text-anchor="middle">'+p.day.label+'</text>').join('');
+      trendHost.classList.add('watchly-mini-chart');
+      trendHost.innerHTML = '<svg viewBox="0 0 284 150" aria-hidden="true"><defs><linearGradient id="watchlyTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".24"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs><line x1="12" y1="30" x2="272" y2="30" stroke="#334155" stroke-opacity=".45"/><line x1="12" y1="74" x2="272" y2="74" stroke="#334155" stroke-opacity=".45"/><line x1="12" y1="118" x2="272" y2="118" stroke="#334155" stroke-opacity=".65"/><polygon points="'+area+'" fill="url(#watchlyTrendFill)"/><polyline points="'+line+'" fill="none" stroke="#35d5e8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="2.4" fill="#a5f3fc" stroke="#0b1723" stroke-width="1"><title>'+p.day.label+': '+p.day.value.toFixed(1)+' hours</title></circle>').join('')+labels+'</svg>';
+      const subjects = (MEDICAL_SUBJECTS || []).filter(subject => subject.id !== 'general').slice(0,6);
+      const values = subjects.map(subject => Math.max(0, Number((state.totalSubjectMinutes || {})[subject.id]) || 0));
+      const maxValue = Math.max(1, ...values);
+      const cx=142, cy=84, radius=54, count=Math.max(3,subjects.length);
+      const point=(index,scale)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/count);return [cx+Math.cos(angle)*radius*scale,cy+Math.sin(angle)*radius*scale];};
+      const polygon=(scale)=>subjects.map((_,i)=>point(i,scale).map(v=>v.toFixed(1)).join(',')).join(' ');
+      const rings=[.25,.5,.75,1].map(scale=>'<polygon points="'+polygon(scale)+'" fill="none" stroke="#334155" stroke-opacity=".7" stroke-width="1"/>').join('');
+      const axes=subjects.map((subject,i)=>{const [x,y]=point(i,1);const [lx,ly]=point(i,1.23);return '<line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#334155" stroke-opacity=".7"/><text x="'+lx.toFixed(1)+'" y="'+(ly+3).toFixed(1)+'" fill="#aab8c8" font-size="8" text-anchor="middle">'+subject.short+'</text>';}).join('');
+      const data=subjects.map((subject,i)=>point(i,values[i]/maxValue)).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+      radarHost.classList.add('watchly-mini-chart');
+      radarHost.innerHTML='<svg viewBox="0 0 284 150" aria-hidden="true">'+rings+axes+'<polygon points="'+data+'" fill="#22d3ee" fill-opacity=".16" stroke="#f2c66d" stroke-width="2" stroke-linejoin="round"/>'+subjects.map((subject,i)=>{const [x,y]=point(i,values[i]/maxValue);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.8" fill="#f2c66d"><title>'+subject.name+': '+Math.round(values[i]/60)+' hours</title></circle>';}).join('')+'</svg>';
+    }
+
     function renderLeagueOverview() {
       const daily = state.dailyMinutes || {};
       const keys = Object.keys(daily).filter(key => Number(daily[key]) > 0);
@@ -2649,6 +2764,7 @@
       if (!rows || !status) return;
       rows.innerHTML = '';
       loadGlobalLeaderboard();
+      renderProgressCharts();
     }
 
     const ACHIEVEMENTS = [
@@ -3411,6 +3527,7 @@
         }
         if (!synced) throw new Error('Could not complete sync. Please try again.');
         applyCurrentStepMode({ preserveRemaining: true });
+    document.getElementById('openWatchlyMiniBtn')?.addEventListener('click', openWatchlyMini);
         renderActiveSubjectPill();
         updateForestBadge();
         renderHeatmapAndStats();

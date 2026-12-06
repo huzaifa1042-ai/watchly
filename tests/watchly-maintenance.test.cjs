@@ -113,3 +113,18 @@ test('main-screen ambient background remains visible without overpowering the cl
   assert.match(html, /rgba\(215, 184, 243, 0\.095\)/);
   assert.match(html, /onBreak \? 0\.075 : 0\.115/);
 });
+
+
+test('ambient animation pauses in hidden tabs and respects reduced-motion preferences', () => {
+  assert.match(html, /const prefersReducedMotion = window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+  assert.match(html, /if \(document\.hidden \|\| animationFrameId !== null\) return/);
+  assert.match(html, /document\.addEventListener\('visibilitychange', refreshAmbientMotion\)/);
+  assert.match(html, /if \(!prefersReducedMotion\.matches\) scheduleAmbientFrame\(\)/);
+  assert.match(html, /length: isSmallScreen \? 18 : 42/);
+  assert.doesNotMatch(html, /requestAnimationFrame\(render3D\)/);
+});
+
+test('low-frequency clock and mini-window refreshes avoid unnecessary half-second polling', () => {
+  assert.match(html, /setInterval\(updateDigitalClock, 1000\)/);
+  assert.match(html, /watchlyMiniInterval=setInterval\(updateWatchlyMiniWindow,1000\)/);
+});

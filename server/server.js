@@ -151,7 +151,8 @@ app.put('/api/sync', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(`
       INSERT INTO user_data (user_id, state_json, study_minutes, updated_at, version)
-      VALUES ($1, $2::jsonb, $3, NOW(), 1)
+      SELECT $1, $2::jsonb, $3, NOW(), 1
+      WHERE $4 = 0
       ON CONFLICT (user_id) DO UPDATE SET
         state_json = EXCLUDED.state_json,
         study_minutes = EXCLUDED.study_minutes,

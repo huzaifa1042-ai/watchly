@@ -109,12 +109,12 @@
       height: 100%;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.34;
+      opacity: 0.70;
       transition: opacity 0.6s ease;
     }
 
     body.break-mode #ambient3dCanvas {
-      opacity: 0.22;
+      opacity: 0.48;
     }
 
     /* =========================================================================
@@ -1679,7 +1679,7 @@
           height * 0.5 - mouseY * 14,
           Math.max(width, height) * 0.34
         );
-        leftGlow.addColorStop(0, onBreak ? 'rgba(139, 92, 246, 0.05)' : 'rgba(215, 184, 243, 0.065)');
+        leftGlow.addColorStop(0, onBreak ? 'rgba(139, 92, 246, 0.05)' : 'rgba(215, 184, 243, 0.095)');
         leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = leftGlow;
         ctx.fillRect(0, 0, width, height);
@@ -1692,7 +1692,7 @@
           height * 0.5 + mouseY * 18,
           Math.max(width, height) * 0.38
         );
-        rightGlow.addColorStop(0, `rgba(${primaryRGB}, ${onBreak ? 0.055 : 0.085})`);
+        rightGlow.addColorStop(0, `rgba(${primaryRGB}, ${onBreak ? 0.075 : 0.115})`);
         rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = rightGlow;
         ctx.fillRect(0, 0, width, height);
@@ -1702,7 +1702,7 @@
         const vanishX = width * 0.5 + mouseX * 35;
 
         ctx.save();
-        ctx.strokeStyle = `rgba(${primaryRGB}, ${onBreak ? 0.045 : 0.065})`;
+        ctx.strokeStyle = `rgba(${primaryRGB}, ${onBreak ? 0.055 : 0.085})`;
         ctx.lineWidth = 1;
 
         // Perspective radiating lines

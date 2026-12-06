@@ -46,5 +46,19 @@ Use a unique Watchly password (at least 10 characters); do not reuse an importan
 - Keep a separate backup using **Export Backup** before the first cloud sync.
 - Never publish database credentials, JWT secrets, API keys or private backups.
 
+## Maintenance and recovery notes
+
+- The Pomodoro countdown and active focus-time checkpoints are saved locally. After a reload, an unfinished timer is restored in a paused state; time while the browser is closed is not counted.
+- Cloud sync uses version-checked writes. If another device updates the backup during a sync, Watchly fetches the newer version, merges the available records, and retries instead of silently replacing the newer backup.
+- Daily aggregate minutes continue to use the higher value when merging devices. This avoids accidental double-counting, but it also means study completed on two devices on the same date is not automatically added together. Completed session records are merged separately.
+- Browser sign-in is retained in `sessionStorage` for up to 12 hours, matching the API JWT lifetime. It survives reloads in the same tab but is cleared when that tab's session ends. Because browser storage is readable by same-origin JavaScript, this is not equivalent to an HttpOnly cookie.
+- Automated checks run in GitHub Actions: frontend and backend JavaScript syntax checks plus regression tests for sync merging, timer recovery, session expiry and accessibility. Live PostgreSQL multi-device integration and visual device/browser testing should still be performed before production rollout.
+
+Run the regression tests locally with Node.js 20 or newer:
+```bash
+node --test tests/*.test.cjs
+node --check server/server.js
+```
+
 ## Local use
 Open `frontend/index.html` in a modern browser. Without an API URL, Watchly remains in local-only mode.

@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Watchly — Medical Study & Focus Dashboard</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -355,6 +355,16 @@
       .cc-nav-btn .cc-nav-label { font-size:7px; }
       .cc-rank-ladder { grid-template-columns:1fr; }
     }
+  
+    .watchly-mini-chart svg{display:block;width:100%;height:auto;max-height:172px;overflow:visible}
+    .watchly-mini-chart text{font-family:'Inter',sans-serif}
+    @media(max-width:560px){.watchly-mini-chart svg{max-height:158px}}
+    
+    /* Clear keyboard focus without changing the visual identity. */
+    :focus-visible { outline: 2px solid rgba(34, 211, 238, .95); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body class="bg-black min-h-screen w-full flex items-center justify-center relative selection:bg-cyan-500/30">
@@ -373,11 +383,16 @@
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span id="wakeLockLabel" class="hidden sm:inline">Awake</span>
       </button>
       <button id="fullscreenBtn" title="Toggle Fullscreen (or double-click clock)" class="p-1.5 rounded-full bg-zinc-950/90 border border-zinc-800/90 text-zinc-400 hover:text-cyan-300 hover:border-cyan-500/40 transition">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button id="openWatchlyMiniBtn" type="button" title="Open Watchly Mini" aria-label="Open Watchly Mini" class="p-1.5 rounded-full bg-zinc-950/90 border border-zinc-800/90 text-zinc-400 hover:text-cyan-300 hover:border-cyan-500/40 transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8h8M8 12h5M8 16h3"/>
+          <path d="M16 14l3 2-3 2"/>
         </svg>
       </button>
     </div>
@@ -393,12 +408,12 @@
       <div id="searchSuggestionsDropdown" class="hidden absolute left-0 right-0 mt-1.5 rounded-2xl bg-[#0b1420]/98 border border-cyan-500/25 shadow-[0_20px_50px_rgba(0,0,0,0.95)] backdrop-blur-xl overflow-hidden z-50">
         <div id="searchSuggestionsList" class="divide-y divide-white/[0.05] max-h-64 overflow-y-auto"></div>
       </div>
-      <div id="searchAnswerPanel" class="hidden fixed sm:absolute left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[460px] md:w-[540px] top-14 sm:top-11 rounded-3xl bg-[#09121d]/98 border border-cyan-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.96)] backdrop-blur-2xl p-4 sm:p-5 z-[60] max-h-[78vh] overflow-y-auto">
+      <div id="searchAnswerPanel" role="region" aria-label="Medical search answer" aria-live="polite" class="hidden fixed sm:absolute left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[460px] md:w-[540px] top-14 sm:top-11 rounded-3xl bg-[#09121d]/98 border border-cyan-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.96)] backdrop-blur-2xl p-4 sm:p-5 z-[60] max-h-[78vh] overflow-y-auto">
         <div class="flex items-start justify-between gap-2 pb-2.5 mb-3 border-b border-white/[0.07]">
           <div><span id="answerSourceBadge" class="text-[10px] font-mono-tech uppercase tracking-widest text-cyan-300">Medical Search</span><h3 id="answerTermTitle" class="text-base sm:text-lg font-extrabold text-white mt-0.5">Term</h3></div>
           <button id="closeAnswerPanelBtn" type="button" class="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-slate-300 text-xs flex items-center justify-center shrink-0">✕</button>
         </div>
-        <p id="answerConciseText" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3.5"></p>
+        <p id="answerConciseText" aria-live="polite" aria-atomic="true" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3.5"></p>
         <div id="answerFlowSection" class="mb-3.5"><div class="text-[10px] font-mono-tech uppercase tracking-wider text-teal-300 mb-2">Mechanism / Schematic Flow</div><div id="answerFlowSteps" class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5"></div></div>
         <div id="answerKeyTakeaway" class="p-3 rounded-2xl bg-cyan-950/35 border border-cyan-500/20 text-xs text-cyan-200"></div>
       </div>
@@ -626,7 +641,7 @@
         </div>
         <div id="cc-leaderboard" class="cc-section rounded-3xl bg-[#0a1420]/95 border border-indigo-400/20 p-4 sm:p-5 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
           <div class="flex items-center justify-between gap-3 mb-3"><div><div class="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-indigo-300">Live standings</div><div class="text-lg font-extrabold text-white mt-0.5">Global Leaderboard</div></div><span class="text-[9px] font-mono-tech text-slate-500">SYNCED USERS</span></div>
-          <div id="leagueLeaderboardStatus" class="text-[10px] text-slate-500 mb-2">Create an account and sync your study data to join the worldwide board.</div>
+          <div id="leagueLeaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-[10px] text-slate-500 mb-2">Create an account and sync your study data to join the worldwide board.</div>
           <div id="leagueLeaderboardRows" class="space-y-2"></div>
           <div class="flex flex-wrap items-center gap-2 mt-3">
             <button id="ccAccountSyncBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25 transition">Account · Sign in / Sync</button>
@@ -696,7 +711,16 @@
             <p class="text-[9px] text-slate-500 mt-2">Each column represents one week. Brighter days mean more focused study time.</p>
           </div>
         </div>
-        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-4">
+          <div class="min-w-0 rounded-2xl bg-black/20 border border-white/[.06] p-3">
+            <div class="flex items-center justify-between gap-2 mb-1"><div><div class="text-[10px] uppercase tracking-wider text-cyan-300">Study momentum</div><div class="text-[9px] text-slate-500">Last 14 days · hours per day</div></div><span class="text-[9px] text-slate-500">TREND</span></div>
+            <div id="ccStudyTrendChart" class="w-full min-h-[150px]" role="img" aria-label="Study hours over the last fourteen days"></div>
+          </div>
+          <div class="min-w-0 rounded-2xl bg-black/20 border border-white/[.06] p-3">
+            <div class="flex items-center justify-between gap-2 mb-1"><div><div class="text-[10px] uppercase tracking-wider text-indigo-300">Mastery radar</div><div class="text-[9px] text-slate-500">Subject-wise study distribution</div></div><span class="text-[9px] text-slate-500">BALANCE</span></div>
+            <div id="ccMasteryRadar" class="w-full min-h-[150px]" role="img" aria-label="Radar chart showing study time across subjects"></div>
+          </div>
+        </div>
         <div class="mt-4 rounded-2xl bg-black/20 border border-white/[.06] p-3">
           <div class="text-[10px] uppercase tracking-wider text-indigo-300 mb-3">Recent focus log</div>
           <div id="ccRecentSessions" class="space-y-2"><p class="text-[10px] text-slate-500">Completed sessions will appear here.</p></div>
@@ -942,7 +966,7 @@
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div class="min-w-0">
             <p class="text-xs font-semibold text-slate-200">Your data & cloud account</p>
-            <p id="cloudStatusText" class="text-[10px] text-slate-400 mt-1">Saved on this device · Cloud sync not configured</p>
+            <p id="cloudStatusText" role="status" aria-live="polite" aria-atomic="true" class="text-[10px] text-slate-400 mt-1">Saved on this device · Cloud sync not configured</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <button id="openAccountBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25 transition">Account / Sync</button>
@@ -1023,7 +1047,7 @@
         </div>
         <button id="closeAccountBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <p id="accountStatusMsg" class="text-xs text-slate-300 mb-3">Not signed in. Configure the API server to enable cloud sync.</p>
+      <p id="accountStatusMsg" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-300 mb-3">Not signed in. Configure the API server to enable cloud sync.</p>
       <div id="accountFormFields" class="space-y-3">
         <div>
           <label for="accountUsernameInput" class="block text-[11px] text-slate-400 mb-1">Username</label>
@@ -1055,7 +1079,7 @@
         </div>
         <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <p id="leaderboardStatus" class="text-xs text-slate-400 mb-3">Global standings · synced accounts</p>
+      <p id="leaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-400 mb-3">Global standings · synced accounts</p>
       <div id="leaderboardRows" class="space-y-3"></div>
       <div class="flex gap-2 mt-4"><button id="leaderboardAccountBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200">Account · Sign in / Sync</button><button id="leaderboardRefreshBtn" type="button" class="px-3 py-2 rounded-full bg-white/[.05] border border-white/[.08] text-[10px] font-semibold text-slate-300">Refresh</button></div>
     </div>
@@ -1376,6 +1400,7 @@
       soundEnabled: true,
       use24Hour: false,
       currentStepIndex: 0,
+      timerRemainingSeconds: null,
       activeSubject: 'general',
       selfReminderNote: "Don't forget 20 Patho MCQs & review flashcards!",
       // Stores subjectId for each completed focus slot in current cycle (keyed by slot index)
@@ -1442,6 +1467,7 @@
           activeSessionId: parsed.activeSessionId || null,
           activeSessionElapsedMs: Math.max(0, Number(parsed.activeSessionElapsedMs) || 0),
           activeSessionRunStartedAt: parsed.activeSessionRunStartedAt || null,
+          timerRemainingSeconds: typeof parsed.timerRemainingSeconds === 'number' && Number.isFinite(parsed.timerRemainingSeconds) ? Math.max(0, parsed.timerRemainingSeconds) : null,
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
           journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
           absenceNotes: Array.isArray(parsed.absenceNotes) ? parsed.absenceNotes : [],
@@ -1486,7 +1512,9 @@
     let timerInterval = null;
     let endTimestamp = null;
     let totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
-    let remainingSeconds = totalDurationSeconds;
+    let remainingSeconds = typeof state.timerRemainingSeconds === 'number' && Number.isFinite(state.timerRemainingSeconds)
+      ? Math.min(totalDurationSeconds, Math.max(0, state.timerRemainingSeconds))
+      : totalDurationSeconds;
     let isForestViewOpen = false;
 
     // DOM Elements
@@ -1573,7 +1601,6 @@
     const forestTotalSpecs = document.getElementById('forestTotalSpecs');
 
     const wakeLockBtn = document.getElementById('wakeLockBtn');
-    const wakeLockLabel = document.getElementById('wakeLockLabel');
     const fullscreenBtn = document.getElementById('fullscreenBtn');
     const clockModule = document.getElementById('clockModule');
 
@@ -1950,6 +1977,71 @@
       }
     }
 
+    let watchlyMiniWindow = null;
+    let watchlyMiniInterval = null;
+    let watchlyMiniMode = 'minimal';
+
+    function getWatchlyClockText() {
+      const now = new Date();
+      return now.toLocaleTimeString([], {hour: state.use24Hour ? '2-digit' : 'numeric', minute:'2-digit', hour12: !state.use24Hour});
+    }
+
+    function updateWatchlyMiniWindow() {
+      if (!watchlyMiniWindow || watchlyMiniWindow.closed) return;
+      const doc = watchlyMiniWindow.document;
+      const clock = doc.getElementById('miniClock');
+      const timer = doc.getElementById('miniTimer');
+      const mode = doc.getElementById('miniMode');
+      const subject = doc.getElementById('miniSubject');
+      const progress = doc.getElementById('miniProgress');
+      const fullDetails = doc.getElementById('miniDetails');
+      const toggle = doc.getElementById('miniModeToggle');
+      if (!clock || !timer || !mode) return;
+      clock.textContent = getWatchlyClockText();
+      timer.textContent = formatTimer(remainingSeconds);
+      mode.textContent = getStepLabel(state.currentStepIndex);
+      subject.textContent = getSubjectMeta(state.activeSubject).name;
+      progress.style.width = Math.max(0,Math.min(100,(remainingSeconds/Math.max(1,totalDurationSeconds))*100))+'%';
+      doc.getElementById('miniAction').textContent = isRunning ? 'Pause' : 'Start';
+      doc.getElementById('miniAction').setAttribute('aria-label',isRunning?'Pause timer':'Start timer');
+      doc.getElementById('miniStatus').textContent = isRunning ? 'SESSION RUNNING' : 'READY WHEN YOU ARE';
+      fullDetails.hidden = watchlyMiniMode === 'minimal';
+      toggle.textContent = watchlyMiniMode === 'minimal' ? 'Mini Watchly' : 'Minimal Timer';
+      doc.body.classList.toggle('mini-full',watchlyMiniMode === 'full');
+    }
+
+    async function openWatchlyMini() {
+      if (!('documentPictureInPicture' in window) || !window.documentPictureInPicture.requestWindow) {
+        showFloatingBanner({tag:'Mini Window',title:'Picture-in-Picture is not available',body:'Please use an up-to-date Chromium browser. Watchly will continue working normally.',duration:4200});
+        return;
+      }
+      try {
+        if (watchlyMiniWindow && !watchlyMiniWindow.closed) {
+          watchlyMiniWindow.focus();
+          return;
+        }
+        watchlyMiniWindow = await window.documentPictureInPicture.requestWindow({width:300,height:245});
+        const doc = watchlyMiniWindow.document;
+        doc.title = 'Watchly Mini';
+        doc.head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap");*{box-sizing:border-box}body{margin:0;padding:14px;background:radial-gradient(circle at 50% 0%,#172230 0%,#0b111a 65%,#060a10 100%);color:#fff;font-family:Inter,sans-serif;overflow:hidden;border:1px solid rgba(25,212,247,.15)}.shell{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:12px;background:rgba(5,12,20,.55);box-shadow:0 12px 35px #0009,inset 0 1px #ffffff0d}.brand{display:flex;align-items:center;justify-content:space-between;color:#91a4b8;font-size:9px;letter-spacing:.18em;font-weight:700}.clock{font:700 37px Fredoka,sans-serif;letter-spacing:-.04em;text-align:center;margin:6px 0 0;color:#f8bbd0;text-shadow:0 0 18px #f8bbd02e}.timer{font:700 42px Oswald,sans-serif;text-align:center;line-height:1.1;background:linear-gradient(180deg,#29e2ff,#06b6d4);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #19d4f738)}.mode{text-align:center;color:#91a4b8;font-size:9px;letter-spacing:.16em;margin:2px 0 8px}.bar{height:4px;background:#1b2e3b;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#19d4f7,#0ea5e9);transition:width .25s}.controls{display:flex;gap:7px;margin-top:10px}.btn{flex:1;border:1px solid #ffffff18;border-radius:999px;padding:8px 10px;background:#ffffff0a;color:#dbeafe;font:600 11px Inter;cursor:pointer}.btn.primary{background:linear-gradient(115deg,#19d4f7,#44b5fb 55%,#7399ff);color:#07131d;border:0}.status{text-align:center;font-size:8px;letter-spacing:.13em;color:#668397;margin-top:9px}.details{display:none;margin-top:8px;text-align:center;color:#a9bac9;font-size:10px}.mini-full .details{display:block}.mini-full .clock{font-size:29px;margin-top:4px}.mini-full .timer{font-size:37px}.mini-full .shell{padding:10px}.details strong{color:#d9f8ff;font-weight:600} </style>';
+        doc.body.innerHTML = '<div class="shell"><div class="brand"><span class="flex items-center gap-2"><span class="logo-mark" aria-hidden="true">◈</span><span>WATCHLY</span></span></div><div id="miniClock" class="clock">12:00</div><div id="miniTimer" class="timer">25:00</div><div id="miniMode" class="mode">FOCUS TIME</div><div class="bar"><span id="miniProgress"></span></div><div id="miniDetails" class="details" hidden>SUBJECT · <strong id="miniSubject">General</strong></div><div class="controls"><button id="miniAction" class="btn primary" type="button">Start</button><button id="miniModeToggle" class="btn" type="button">Mini Watchly</button></div><div id="miniStatus" class="status">READY WHEN YOU ARE</div></div>';
+        doc.getElementById('miniAction').addEventListener('click',()=>startPauseBtn.click());
+        doc.getElementById('miniModeToggle').addEventListener('click',()=>{
+          watchlyMiniMode = watchlyMiniMode === 'minimal' ? 'full' : 'minimal';
+          // The browser owns Picture-in-Picture window sizing; keep the layout responsive within it.
+          updateWatchlyMiniWindow();
+        });
+        watchlyMiniWindow.addEventListener('pagehide',()=>{
+          if(watchlyMiniInterval) clearInterval(watchlyMiniInterval);
+          watchlyMiniInterval=null; watchlyMiniWindow=null;
+        });
+        updateWatchlyMiniWindow();
+        watchlyMiniInterval=setInterval(updateWatchlyMiniWindow,500);
+      } catch(error) {
+        showFloatingBanner({tag:'Mini Window',title:'Could not open Watchly Mini',body:error.message || 'Your browser may block floating picture-in-picture windows.',duration:4200});
+      }
+    }
+
     function updateTimerUI() {
       timerDisplayBtn.textContent = formatTimer(remainingSeconds);
       modeCycleBtn.textContent = getStepLabel(state.currentStepIndex);
@@ -1965,15 +2057,19 @@
       }
     }
 
-    function applyCurrentStepMode() {
+    function applyCurrentStepMode({ preserveRemaining = false } = {}) {
       totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
-      remainingSeconds = totalDurationSeconds;
+      remainingSeconds = preserveRemaining && typeof state.timerRemainingSeconds === 'number' && Number.isFinite(state.timerRemainingSeconds)
+        ? Math.min(totalDurationSeconds, Math.max(0, state.timerRemainingSeconds))
+        : totalDurationSeconds;
+      state.timerRemainingSeconds = remainingSeconds;
       isRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
       applyThemeForMode();
       renderCycleTracker();
       updateTimerUI();
+      saveState();
     }
 
     function appendSessionEvent(type, details = {}) {
@@ -2003,6 +2099,7 @@
         appendSessionEvent('resumed', { elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || 0) });
       }
       if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt) state.activeSessionRunStartedAt = new Date().toISOString();
+      state.timerRemainingSeconds = remainingSeconds;
       saveState();
       isRunning = true;
       endTimestamp = Date.now() + remainingSeconds * 1000;
@@ -2012,6 +2109,14 @@
         const nextRemaining = Math.max(0, Math.ceil(diffMs / 1000));
         if (nextRemaining !== remainingSeconds) {
           remainingSeconds = nextRemaining;
+          state.timerRemainingSeconds = remainingSeconds;
+          if (remainingSeconds % 5 === 0 || remainingSeconds === 0) {
+            if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+              state.activeSessionElapsedMs = getActiveSessionElapsedMs();
+              state.activeSessionRunStartedAt = new Date().toISOString();
+            }
+            saveState();
+          }
           updateTimerUI();
         }
         if (remainingSeconds <= 0) {
@@ -2030,6 +2135,8 @@
         if (options.eventType !== 'silent') appendSessionEvent(options.eventType || 'paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: options.reason || '' });
         saveState();
       }
+      state.timerRemainingSeconds = remainingSeconds;
+      saveState();
       isRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
@@ -2149,12 +2256,14 @@
     }
 
     window.addEventListener('pagehide', () => {
-      if (isRunning && getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+      if (!isRunning) return;
+      state.timerRemainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
+      if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
         state.activeSessionElapsedMs = getActiveSessionElapsedMs();
         state.activeSessionRunStartedAt = null;
         appendSessionEvent('paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: 'Page closed or reloaded' });
-        saveState();
       }
+      saveState();
     });
 
     startPauseBtn.addEventListener('click', () => {
@@ -2347,6 +2456,40 @@
         return value >= item.goal;
       }).length;
       forestCountBadge.textContent = unlocked;
+    }
+
+    function renderProgressCharts() {
+      const trendHost = document.getElementById('ccStudyTrendChart');
+      const radarHost = document.getElementById('ccMasteryRadar');
+      if (!trendHost || !radarHost) return;
+      const daily = state.dailyMinutes || {};
+      const days = [];
+      for (let offset = 13; offset >= 0; offset--) {
+        const date = new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate() - offset);
+        days.push({ label: date.toLocaleDateString([], {weekday:'short'}), value: Math.max(0, Number(daily[toDateKey(date)]) || 0) / 60 });
+      }
+      const maxHours = Math.max(1, ...days.map(day => day.value));
+      const pts = days.map((day,index) => {
+        const x = 12 + index * 20;
+        const y = 118 - (day.value / maxHours) * 88;
+        return {x,y,day};
+      });
+      const line = pts.map(point => point.x + ',' + point.y).join(' ');
+      const area = '12,118 ' + line + ' 272,118';
+      const labels = pts.filter((_,i)=>i%3===0 || i===13).map(p=>'<text x="'+p.x+'" y="139" fill="#718096" font-size="8" text-anchor="middle">'+p.day.label+'</text>').join('');
+      trendHost.classList.add('watchly-mini-chart');
+      trendHost.innerHTML = '<svg viewBox="0 0 284 150" aria-hidden="true"><defs><linearGradient id="watchlyTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".24"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs><line x1="12" y1="30" x2="272" y2="30" stroke="#334155" stroke-opacity=".45"/><line x1="12" y1="74" x2="272" y2="74" stroke="#334155" stroke-opacity=".45"/><line x1="12" y1="118" x2="272" y2="118" stroke="#334155" stroke-opacity=".65"/><polygon points="'+area+'" fill="url(#watchlyTrendFill)"/><polyline points="'+line+'" fill="none" stroke="#35d5e8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="2.4" fill="#a5f3fc" stroke="#0b1723" stroke-width="1"><title>'+p.day.label+': '+p.day.value.toFixed(1)+' hours</title></circle>').join('')+labels+'</svg>';
+      const subjects = (MEDICAL_SUBJECTS || []).filter(subject => subject.id !== 'general').slice(0,6);
+      const values = subjects.map(subject => Math.max(0, Number((state.totalSubjectMinutes || {})[subject.id]) || 0));
+      const maxValue = Math.max(1, ...values);
+      const cx=142, cy=84, radius=54, count=Math.max(3,subjects.length);
+      const point=(index,scale)=>{const angle=(-Math.PI/2)+(Math.PI*2*index/count);return [cx+Math.cos(angle)*radius*scale,cy+Math.sin(angle)*radius*scale];};
+      const polygon=(scale)=>subjects.map((_,i)=>point(i,scale).map(v=>v.toFixed(1)).join(',')).join(' ');
+      const rings=[.25,.5,.75,1].map(scale=>'<polygon points="'+polygon(scale)+'" fill="none" stroke="#334155" stroke-opacity=".7" stroke-width="1"/>').join('');
+      const axes=subjects.map((subject,i)=>{const [x,y]=point(i,1);const [lx,ly]=point(i,1.23);return '<line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#334155" stroke-opacity=".7"/><text x="'+lx.toFixed(1)+'" y="'+(ly+3).toFixed(1)+'" fill="#aab8c8" font-size="8" text-anchor="middle">'+subject.short+'</text>';}).join('');
+      const data=subjects.map((subject,i)=>point(i,values[i]/maxValue)).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+      radarHost.classList.add('watchly-mini-chart');
+      radarHost.innerHTML='<svg viewBox="0 0 284 150" aria-hidden="true">'+rings+axes+'<polygon points="'+data+'" fill="#22d3ee" fill-opacity=".16" stroke="#f2c66d" stroke-width="2" stroke-linejoin="round"/>'+subjects.map((subject,i)=>{const [x,y]=point(i,values[i]/maxValue);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.8" fill="#f2c66d"><title>'+subject.name+': '+Math.round(values[i]/60)+' hours</title></circle>';}).join('')+'</svg>';
     }
 
     function renderLeagueOverview() {
@@ -2622,6 +2765,7 @@
       if (!rows || !status) return;
       rows.innerHTML = '';
       loadGlobalLeaderboard();
+      renderProgressCharts();
     }
 
     const ACHIEVEMENTS = [
@@ -3178,11 +3322,9 @@
           await wakeLockSentinel.release();
           wakeLockSentinel = null;
           wakeLockBtn.classList.remove('text-cyan-300', 'border-cyan-500/50');
-          wakeLockLabel.textContent = 'Awake';
         } else {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
           wakeLockBtn.classList.add('text-cyan-300', 'border-cyan-500/50');
-          wakeLockLabel.textContent = 'Awake ON';
         }
       } catch (e) {}
     });
@@ -3196,6 +3338,7 @@
     }
 
     fullscreenBtn.addEventListener('click', toggleFullscreen);
+    document.getElementById('openWatchlyMiniBtn')?.addEventListener('click', openWatchlyMini);
     clockModule.addEventListener('dblclick', toggleFullscreen);
 
     // =========================================================================
@@ -3206,8 +3349,22 @@
     // when config.js contains an API base URL and the user signs in.
     // =========================================================================
     const cloudApiBase = String(window.STANDBY_CONFIG?.apiBaseUrl || '').replace(/\/+$/, '');
+    const CLOUD_SESSION_KEY = 'watchly.session.v1';
+    const CLOUD_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
     let cloudAccessToken = '';
     let cloudUser = null;
+    try {
+      const savedSession = JSON.parse(sessionStorage.getItem(CLOUD_SESSION_KEY) || 'null');
+      if (savedSession && typeof savedSession.token === 'string' && savedSession.user && typeof savedSession.user.username === 'string' && Date.now() - Number(savedSession.savedAt) < CLOUD_SESSION_MAX_AGE_MS) {
+        cloudAccessToken = savedSession.token;
+        cloudUser = savedSession.user;
+      } else {
+        sessionStorage.removeItem(CLOUD_SESSION_KEY);
+      }
+    } catch (error) {
+      cloudAccessToken = '';
+      cloudUser = null;
+    }
 
     const cloudStatusText = document.getElementById('cloudStatusText');
     const accountModal = document.getElementById('accountModal');
@@ -3226,9 +3383,30 @@
       if (!cloudApiBase) throw new Error('Cloud server is not configured. Set apiBaseUrl in config.js.');
       const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
       if (cloudAccessToken) headers.Authorization = `Bearer ${cloudAccessToken}`;
-      const response = await fetch(`${cloudApiBase}${path}`, { ...options, headers });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let response;
+      try {
+        response = await fetch(`${cloudApiBase}${path}`, { ...options, headers, signal: controller.signal });
+      } catch (error) {
+        if (error.name === 'AbortError') throw new Error('The cloud server took too long to respond. Please try again.');
+        throw new Error('Could not reach the cloud server. Check your connection and try again.');
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || `Server error (${response.status})`);
+      if (!response.ok) {
+        if (response.status === 401 && !path.startsWith('/api/auth/')) {
+          cloudAccessToken = '';
+          cloudUser = null;
+          try { sessionStorage.removeItem('watchly.session.v1'); } catch (error) { /* Storage may be unavailable. */ }
+          if (typeof updateAccountModalState === 'function') updateAccountModalState();
+        }
+        const requestError = new Error(payload.error || `Server error (${response.status})`);
+        requestError.status = response.status;
+        requestError.payload = payload;
+        throw requestError;
+      }
       return payload;
     }
 
@@ -3244,6 +3422,8 @@
       };
       merged.dailyMinutes = mergeMaxMap(remoteState.dailyMinutes, localState.dailyMinutes);
       merged.totalSubjectMinutes = mergeMaxMap(remoteState.totalSubjectMinutes, localState.totalSubjectMinutes);
+      merged.subjectMcqs = mergeMaxMap(remoteState.subjectMcqs, localState.subjectMcqs);
+      merged.totalMcqs = Math.max(Number(remoteState.totalMcqs) || 0, Number(localState.totalMcqs) || 0);
       merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
       const mergeRecords = (remoteRows, localRows, keyFor) => {
         const records = new Map();
@@ -3265,6 +3445,8 @@
         if (tree && tree.id !== undefined) trees.set(String(tree.id), tree);
       });
       merged.plantedTrees = [...trees.values()].slice(-5000);
+      merged.journalEntries = mergeRecords(remoteState.journalEntries, localState.journalEntries, item => item.date || item.note ? [item.date || '', item.note || ''].join('|') : '').slice(-50);
+      merged.absenceNotes = mergeRecords(remoteState.absenceNotes, localState.absenceNotes, item => item.from || item.to || item.reason ? [item.from || '', item.to || '', item.reason || ''].join('|') : '').slice(-500);
       merged.setFocusCompleted = Math.max(Number(remoteState.setFocusCompleted) || 0, Number(localState.setFocusCompleted) || 0);
       merged.setMinutesAccumulated = Math.max(Number(remoteState.setMinutesAccumulated) || 0, Number(localState.setMinutesAccumulated) || 0);
       merged.setSubjectMinutes = mergeMaxMap(remoteState.setSubjectMinutes, localState.setSubjectMinutes);
@@ -3308,6 +3490,7 @@
         });
         cloudAccessToken = result.token;
         cloudUser = result.user;
+        try { sessionStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify({ token: cloudAccessToken, user: cloudUser, savedAt: Date.now() })); } catch (error) { /* Sign-in remains usable for this page session. */ }
         document.getElementById('accountPasswordInput').value = '';
         updateAccountModalState();
         await syncCloudData();
@@ -3316,30 +3499,43 @@
       }
     }
 
+    let syncInProgress = false;
     async function syncCloudData() {
       if (!cloudAccessToken) {
         accountStatusMsg.textContent = 'Sign in before syncing.';
         return;
       }
+      if (syncInProgress) return;
+      syncInProgress = true;
       try {
         accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
-        const remote = await cloudRequest('/api/sync', { method: 'GET' });
-        if (remote.state) {
-          state = mergeCloudState(state, remote.state);
+        let synced = false;
+        for (let attempt = 0; attempt < 3 && !synced; attempt++) {
+          const remote = await cloudRequest('/api/sync', { method: 'GET' });
+          if (remote.state) state = mergeCloudState(state, remote.state);
           saveState();
-          applyCurrentStepMode();
-          renderActiveSubjectPill();
-          updateForestBadge();
-          renderHeatmapAndStats();
+          try {
+            await cloudRequest('/api/sync', {
+              method: 'PUT',
+              body: JSON.stringify({ state, version: Number.isSafeInteger(remote.version) ? remote.version : 0 })
+            });
+            synced = true;
+          } catch (error) {
+            if (error.status !== 409 || attempt === 2) throw error;
+            accountStatusMsg.textContent = 'Another device updated your backup. Rechecking the latest version…';
+          }
         }
-        await cloudRequest('/api/sync', {
-          method: 'PUT',
-          body: JSON.stringify({ state })
-        });
+        if (!synced) throw new Error('Could not complete sync. Please try again.');
+        applyCurrentStepMode({ preserveRemaining: true });
+        renderActiveSubjectPill();
+        updateForestBadge();
+        renderHeatmapAndStats();
         accountStatusMsg.textContent = 'Sync complete. Your local and cloud records have been merged.';
         setCloudStatus(`Cloud synced · ${cloudUser.username}`);
       } catch (error) {
-        accountStatusMsg.textContent = error.message;
+        accountStatusMsg.textContent = error.message || 'Cloud sync failed. Please try again.';
+      } finally {
+        syncInProgress = false;
       }
     }
 
@@ -3474,6 +3670,7 @@
     document.getElementById('signOutBtn').addEventListener('click', () => {
       cloudAccessToken = '';
       cloudUser = null;
+      try { sessionStorage.removeItem(CLOUD_SESSION_KEY); } catch (error) { /* Storage may be unavailable. */ }
       updateAccountModalState();
       accountStatusMsg.textContent = 'Signed out. This device’s local study data is unchanged.';
     });
@@ -3825,7 +4022,7 @@
         category: 'Concise Study Breakdown',
         concise: `${clean} — broken down into a concise step-by-step schematic so you can grasp the mechanism quickly without leaving StandBy.`,
         flow,
-        takeaway: 'Tip: Add a Gemini API key in Settings for live generative explanations on any custom query.'
+        takeaway: 'Tip: Configure GROQ_API_KEY on the Watchly server for live generative explanations on any custom query.'
       };
     }
 
@@ -3848,11 +4045,22 @@
       // stays on the server and is never exposed in the browser.
       if (cloudApiBase) {
         try {
-          const response = await fetch(`${cloudApiBase}/api/ai/medical-search`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: q })
-          });
+          const searchController = new AbortController();
+          const searchTimeout = setTimeout(() => searchController.abort(), 35000);
+          let response;
+          try {
+            response = await fetch(`${cloudApiBase}/api/ai/medical-search`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: q }),
+              signal: searchController.signal
+            });
+          } catch (error) {
+            if (error.name === 'AbortError') throw new Error('Watchly AI took too long to respond. Please try again.');
+            throw new Error('Could not reach Watchly AI. Check your connection and try again.');
+          } finally {
+            clearTimeout(searchTimeout);
+          }
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || `Search failed (${response.status}).`);
           displaySearchResult({
@@ -3874,7 +4082,7 @@
           answerSourceBadge.textContent = 'SEARCH UNAVAILABLE';
           answerConciseText.textContent = error.message || 'Could not reach Watchly search. Please try again.';
           answerFlowSteps.innerHTML = '';
-          answerKeyTakeaway.textContent = 'Live AI search needs GEMINI_API_KEY configured on the Watchly server.';
+          answerKeyTakeaway.textContent = 'Live AI search needs GROQ_API_KEY configured on the Watchly server.';
           return;
         }
       }
@@ -3888,7 +4096,7 @@
       answerSourceBadge.textContent = 'LIVE SEARCH NOT CONNECTED';
       answerConciseText.textContent = 'This search is not in Watchly’s built-in study index yet. Connect the Watchly AI search service to get answers for new questions.';
       answerFlowSteps.innerHTML = '';
-      answerKeyTakeaway.textContent = 'The live search service needs a deployed Watchly backend with GEMINI_API_KEY configured. No made-up answer has been shown.';
+      answerKeyTakeaway.textContent = 'The live search service needs a deployed Watchly backend with GROQ_API_KEY configured. No made-up answer has been shown.';
     }
 
     function displaySearchResult(entry, sourceLabel) {
@@ -3998,7 +4206,7 @@
     updateForestBadge();
     updateDigitalClock();
     setInterval(updateDigitalClock, 500);
-    applyCurrentStepMode();
+    applyCurrentStepMode({ preserveRemaining: true });
   </script>
 </body>
 </html>

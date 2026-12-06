@@ -92,7 +92,7 @@ test('frontend keeps accessible live status and reduced-motion support', () => {
 test('Watchly Mini offers minimal and full views on the shared timer state', () => {
   assert.match(html, /id="openWatchlyMiniBtn"/);
   assert.match(html, /documentPictureInPicture.requestWindow/);
-  assert.match(html, /watchlyMiniMode === 'minimal' \\? 'Mini Watchly' : 'Minimal Timer'/);
+  assert.match(html, /watchlyMiniMode === 'minimal' \? 'Mini Watchly' : 'Minimal Timer'/);
   assert.match(html, /startPauseBtn.click()/);
   assert.match(html, /getStepLabel(state.currentStepIndex)/);
   assert.match(html, /watchlyMiniWindow.addEventListener('pagehide'/);

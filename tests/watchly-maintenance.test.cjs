@@ -105,3 +105,11 @@ test('progress analytics include compact study trend and mastery radar charts', 
   assert.match(html, /renderProgressCharts\(\);/);
   assert.match(html, /Mastery radar/);
 });
+
+
+test('main-screen ambient background remains visible without overpowering the clock', () => {
+  assert.match(html, /#ambient3dCanvas\s*\{[\s\S]*?opacity: 0\.70/);
+  assert.match(html, /body\.break-mode #ambient3dCanvas\s*\{\s*opacity: 0\.48/);
+  assert.match(html, /rgba\(215, 184, 243, 0\.095\)/);
+  assert.match(html, /onBreak \? 0\.075 : 0\.115/);
+});

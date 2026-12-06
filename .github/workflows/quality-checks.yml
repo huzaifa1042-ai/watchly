@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "maintenance/**"
+      - "feature/**"
     paths:
       - "frontend/**"
       - "server/**"

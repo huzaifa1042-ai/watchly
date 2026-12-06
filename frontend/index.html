@@ -2019,7 +2019,7 @@
           watchlyMiniWindow.focus();
           return;
         }
-        watchlyMiniWindow = await window.documentPictureInPicture.requestWindow({width:300,height:205});
+        watchlyMiniWindow = await window.documentPictureInPicture.requestWindow({width:300,height:245});
         const doc = watchlyMiniWindow.document;
         doc.title = 'Watchly Mini';
         doc.head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap");*{box-sizing:border-box}body{margin:0;padding:14px;background:radial-gradient(circle at 50% 0%,#172230 0%,#0b111a 65%,#060a10 100%);color:#fff;font-family:Inter,sans-serif;overflow:hidden;border:1px solid rgba(25,212,247,.15)}.shell{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:12px;background:rgba(5,12,20,.55);box-shadow:0 12px 35px #0009,inset 0 1px #ffffff0d}.brand{display:flex;align-items:center;justify-content:space-between;color:#91a4b8;font-size:9px;letter-spacing:.18em;font-weight:700}.clock{font:700 37px Fredoka,sans-serif;letter-spacing:-.04em;text-align:center;margin:6px 0 0;color:#f8bbd0;text-shadow:0 0 18px #f8bbd02e}.timer{font:700 42px Oswald,sans-serif;text-align:center;line-height:1.1;background:linear-gradient(180deg,#29e2ff,#06b6d4);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #19d4f738)}.mode{text-align:center;color:#91a4b8;font-size:9px;letter-spacing:.16em;margin:2px 0 8px}.bar{height:4px;background:#1b2e3b;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#19d4f7,#0ea5e9);transition:width .25s}.controls{display:flex;gap:7px;margin-top:10px}.btn{flex:1;border:1px solid #ffffff18;border-radius:999px;padding:8px 10px;background:#ffffff0a;color:#dbeafe;font:600 11px Inter;cursor:pointer}.btn.primary{background:linear-gradient(115deg,#19d4f7,#44b5fb 55%,#7399ff);color:#07131d;border:0}.status{text-align:center;font-size:8px;letter-spacing:.13em;color:#668397;margin-top:9px}.details{display:none;margin-top:8px;text-align:center;color:#a9bac9;font-size:10px}.mini-full .details{display:block}.mini-full .clock{font-size:29px;margin-top:4px}.mini-full .timer{font-size:37px}.mini-full .shell{padding:10px}.details strong{color:#d9f8ff;font-weight:600} </style>';
@@ -2027,7 +2027,7 @@
         doc.getElementById('miniAction').addEventListener('click',()=>startPauseBtn.click());
         doc.getElementById('miniModeToggle').addEventListener('click',()=>{
           watchlyMiniMode = watchlyMiniMode === 'minimal' ? 'full' : 'minimal';
-          watchlyMiniWindow.resizeTo(300,watchlyMiniMode === 'full' ? 280 : 205);
+          // The browser owns Picture-in-Picture window sizing; keep the layout responsive within it.
           updateWatchlyMiniWindow();
         });
         watchlyMiniWindow.addEventListener('pagehide',()=>{

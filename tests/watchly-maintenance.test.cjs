@@ -70,6 +70,9 @@ test('timer recovery persists countdown state and checkpoints active study time'
 test('cloud sync uses optimistic versions and retries conflicts', () => {
   assert.match(server, /version BIGINT NOT NULL DEFAULT 1/);
   assert.match(server, /user_data\.version = \$4/);
+  assert.match(server, /Number\.isSafeInteger\(expectedVersion\)/);
+  assert.match(server, /A valid cloud backup version is required/);
+  assert.doesNotMatch(server, /\$4::bigint IS NULL/);
   assert.match(server, /res\.status\(409\)/);
   assert.match(html, /error\.status !== 409/);
   assert.match(html, /version: Number\.isSafeInteger\(remote\.version\)/);

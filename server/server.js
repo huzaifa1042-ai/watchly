@@ -144,7 +144,10 @@ app.put('/api/sync', requireAuth, async (req, res) => {
   const serialized = JSON.stringify(state);
   if (Buffer.byteLength(serialized, 'utf8') > 900 * 1024) return res.status(413).json({ error: 'Backup is too large (maximum 900 KB).' });
   const minutes = totalMinutesFromState(state);
-  const expectedVersion = Number.isSafeInteger(req.body?.version) && req.body.version >= 0 ? req.body.version : null;
+  const expectedVersion = req.body?.version;
+  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) {
+    return res.status(400).json({ error: 'A valid cloud backup version is required. Fetch the latest backup and sync again.' });
+  }
   try {
     const result = await pool.query(`
       INSERT INTO user_data (user_id, state_json, study_minutes, updated_at, version)
@@ -154,7 +157,7 @@ app.put('/api/sync', requireAuth, async (req, res) => {
         study_minutes = EXCLUDED.study_minutes,
         updated_at = NOW(),
         version = user_data.version + 1
-      WHERE $4::bigint IS NULL OR user_data.version = $4
+      WHERE user_data.version = $4
       RETURNING updated_at, version
     `, [req.auth.sub, serialized, minutes, expectedVersion]);
     if (!result.rowCount) return res.status(409).json({ error: 'Your cloud backup changed on another device. Watchly will fetch the latest version; please sync again.', conflict: true });

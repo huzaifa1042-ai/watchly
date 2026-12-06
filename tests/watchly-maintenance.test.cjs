@@ -103,5 +103,5 @@ test('progress analytics include compact study trend and mastery radar charts', 
   assert.match(html, /id="ccMasteryRadar"/);
   assert.match(html, /function renderProgressCharts()/);
   assert.match(html, /renderProgressCharts();/);
-  assert.match(html, /Subject-wise study distribution/);
+  assert.match(html, /Mastery radar/);
 });

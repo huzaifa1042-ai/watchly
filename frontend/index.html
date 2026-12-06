@@ -360,6 +360,27 @@
     .watchly-mini-chart text{font-family:'Inter',sans-serif}
     @media(max-width:560px){.watchly-mini-chart svg{max-height:158px}}
     
+    /* Refined leaderboard: quieter surfaces, clearer hierarchy, personal position. */
+    #cc-leaderboard{background-image:radial-gradient(ellipse at 78% 0%,rgba(34,211,238,.075),transparent 42%),linear-gradient(145deg,rgba(8,18,29,.98),rgba(5,12,21,.98));border-color:rgba(103,232,249,.16)}
+    #cc-leaderboard:after{display:none}
+    .leaderboard-podium{min-height:176px;padding:15px 10px 13px;border-radius:18px;background:linear-gradient(155deg,rgba(17,31,46,.96),rgba(7,14,23,.98));box-shadow:inset 0 1px rgba(255,255,255,.055),0 10px 24px rgba(0,0,0,.18)}
+    .leaderboard-podium:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(0,0,0,.26),0 0 18px color-mix(in srgb,var(--podium-accent) 12%,transparent)}
+    .leaderboard-podium.rank-1{min-height:194px;background:linear-gradient(155deg,rgba(49,40,24,.72),rgba(8,17,27,.98) 78%);box-shadow:inset 0 1px rgba(255,244,205,.10),0 12px 26px rgba(0,0,0,.22)}
+    .leaderboard-podium.rank-2{min-height:182px}
+    .leaderboard-podium.rank-3{min-height:172px}
+    .leaderboard-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;margin:10px 0 8px;border:1px solid color-mix(in srgb,var(--podium-accent) 52%,transparent);background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--podium-accent) 30%,transparent),rgba(7,15,25,.96) 72%);color:#f3f8fc;font:800 14px 'Inter',sans-serif;letter-spacing:.02em;box-shadow:0 0 18px color-mix(in srgb,var(--podium-accent) 10%,transparent)}
+    .leaderboard-podium .leaderboard-medal{display:none}
+    .leaderboard-podium .leaderboard-crown{top:10px;font-size:15px}
+    .leaderboard-podium-name{margin-top:3px}
+    .leaderboard-podium .leaderboard-place{font-size:8px;letter-spacing:.16em}
+    .leaderboard-score{margin-top:6px}
+    .leaderboard-row{position:relative;padding:11px 13px;border-radius:13px;background:linear-gradient(100deg,rgba(15,29,43,.86),rgba(7,15,25,.92));}
+    .leaderboard-row.is-you{border-color:rgba(34,211,238,.42);background:linear-gradient(100deg,rgba(8,55,68,.40),rgba(7,19,29,.96));box-shadow:inset 3px 0 rgba(34,211,238,.75),0 0 20px rgba(34,211,238,.055)}
+    .leaderboard-you-tag{display:inline-flex;align-items:center;margin-left:7px;padding:2px 6px;border-radius:999px;border:1px solid rgba(34,211,238,.24);background:rgba(34,211,238,.09);color:#8ceafa;font-size:8px;font-weight:800;letter-spacing:.08em;vertical-align:middle}
+    .leaderboard-row-bar{height:3px;margin-top:7px;border-radius:99px;background:rgba(148,163,184,.10);overflow:hidden}
+    .leaderboard-row-bar>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0e7490,#67e8f9);opacity:.85}
+    @media(max-width:560px){.leaderboard-podium{min-height:148px;padding:12px 5px 10px}.leaderboard-podium.rank-1{min-height:162px}.leaderboard-podium.rank-2{min-height:154px}.leaderboard-podium.rank-3{min-height:148px}.leaderboard-avatar{width:34px;height:34px;font-size:12px;margin:8px 0 6px}.leaderboard-podium .leaderboard-crown{top:8px}.leaderboard-row{gap:9px;padding:10px}.leaderboard-rank{width:31px;height:35px}}
+    
     /* Clear keyboard focus without changing the visual identity. */
     :focus-visible { outline: 2px solid rgba(34, 211, 238, .95); outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) {
@@ -3543,6 +3564,8 @@
       host.innerHTML = '';
       if (!Array.isArray(entries) || !entries.length) return;
 
+      const currentUsername = String(cloudUser?.username || '').trim().toLowerCase();
+      const maxHours = Math.max(1, ...entries.map(entry => Number(entry.hours) || 0));
       const podium = document.createElement('div');
       podium.className = 'grid grid-cols-3 gap-2 items-end mb-4';
       podium.setAttribute('aria-label', 'Top three global study rankings');
@@ -3560,10 +3583,10 @@
           podium.appendChild(spacer);
           return;
         }
-
         const card = document.createElement('article');
         card.className = 'leaderboard-podium rank-' + rank;
         card.setAttribute('aria-label', 'Rank ' + rank + ': ' + entry.username);
+        if (currentUsername && String(entry.username || '').toLowerCase() === currentUsername) card.classList.add('is-you');
 
         if (rank === 1) {
           const crown = document.createElement('div');
@@ -3572,33 +3595,27 @@
           crown.setAttribute('aria-hidden', 'true');
           card.appendChild(crown);
         }
-
-        const medal = document.createElement('div');
-        medal.className = 'leaderboard-medal';
-        medal.textContent = String(rank).padStart(2, '0');
-        medal.setAttribute('aria-hidden', 'true');
+        const avatar = document.createElement('div');
+        avatar.className = 'leaderboard-avatar';
+        avatar.textContent = String(entry.username || '?').trim().slice(0,2).toUpperCase();
+        avatar.setAttribute('aria-hidden', 'true');
 
         const place = document.createElement('div');
         place.className = 'leaderboard-place';
-        place.textContent = rank === 1 ? 'CHAMPION' : rank === 2 ? 'ELITE · II' : 'ELITE · III';
-
+        place.textContent = rank === 1 ? '01 · CHAMPION' : rank === 2 ? '02 · RUNNER UP' : '03 · THIRD PLACE';
         const name = document.createElement('div');
         name.className = 'leaderboard-podium-name';
-        name.textContent = entry.username;
-
+        name.textContent = entry.username || 'Scholar';
         const hours = document.createElement('div');
         hours.className = 'leaderboard-score';
         hours.textContent = Number(entry.hours || 0).toFixed(1) + 'h';
-
         const xp = document.createElement('div');
         xp.className = 'leaderboard-podium-xp';
         xp.textContent = Number(entry.xp || 0).toLocaleString() + ' XP';
-
         const sessions = document.createElement('div');
         sessions.className = 'leaderboard-podium-meta';
         sessions.textContent = Number(entry.sessions || 0) + ' sessions';
-
-        card.append(medal, place, name, hours, xp, sessions);
+        card.append(avatar, place, name, hours, xp, sessions);
         podium.appendChild(card);
       });
       host.appendChild(podium);
@@ -3609,37 +3626,43 @@
         list.setAttribute('aria-label', 'Other ranked study accounts');
         entries.slice(3).forEach((entry, offset) => {
           const position = offset + 4;
+          const isYou = currentUsername && String(entry.username || '').toLowerCase() === currentUsername;
           const row = document.createElement('div');
-          row.className = 'leaderboard-row';
+          row.className = 'leaderboard-row' + (isYou ? ' is-you' : '');
 
           const rank = document.createElement('div');
           rank.className = 'leaderboard-rank';
           rank.textContent = String(position).padStart(2, '0');
           rank.setAttribute('aria-label', 'Rank ' + position);
-
           const identity = document.createElement('div');
           identity.className = 'min-w-0 flex-1';
-
-          const name = document.createElement('div');
-          name.className = 'text-xs font-bold text-slate-100 truncate';
-          name.textContent = entry.username;
-
+          const nameLine = document.createElement('div');
+          nameLine.className = 'text-xs font-bold text-slate-100 truncate';
+          nameLine.textContent = entry.username || 'Scholar';
+          if (isYou) {
+            const tag = document.createElement('span');
+            tag.className = 'leaderboard-you-tag';
+            tag.textContent = 'YOU';
+            nameLine.appendChild(tag);
+          }
           const meta = document.createElement('div');
           meta.className = 'text-[9px] text-slate-500 mt-1';
           meta.textContent = Number(entry.sessions || 0) + ' completed sessions';
-          identity.append(name, meta);
+          const bar = document.createElement('div');
+          bar.className = 'leaderboard-row-bar';
+          const fill = document.createElement('span');
+          fill.style.width = Math.max(3, Math.min(100, (Number(entry.hours || 0) / maxHours) * 100)) + '%';
+          bar.appendChild(fill);
+          identity.append(nameLine, meta, bar);
 
           const scores = document.createElement('div');
           scores.className = 'text-right shrink-0';
-
           const hours = document.createElement('div');
           hours.className = 'text-sm font-mono-tech font-bold text-cyan-200';
           hours.textContent = Number(entry.hours || 0).toFixed(1) + ' h';
-
           const xp = document.createElement('div');
           xp.className = 'text-[9px] font-mono-tech text-violet-300 mt-0.5';
           xp.textContent = Number(entry.xp || 0).toLocaleString() + ' XP';
-
           scores.append(hours, xp);
           row.append(rank, identity, scores);
           list.appendChild(row);

@@ -2312,13 +2312,12 @@
 
     window.addEventListener('pagehide', () => {
       if (!isRunning) return;
-      state.timerRemainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
-      if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
-        state.activeSessionElapsedMs = getActiveSessionElapsedMs();
-        state.activeSessionRunStartedAt = null;
-        appendSessionEvent('paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: 'Page closed or reloaded' });
-      }
-      saveState();
+      // Freeze the timer at the exact page-exit boundary. This also handles
+      // back/forward-cache restores, where a live interval must not resume
+      // against a stale endTimestamp or a stopped focus-time checkpoint.
+      remainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
+      state.timerRemainingSeconds = remainingSeconds;
+      pauseTimer({ eventType: 'paused', reason: 'Page hidden or reloaded' });
     });
 
     startPauseBtn.addEventListener('click', () => {

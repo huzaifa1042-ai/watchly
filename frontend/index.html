@@ -3928,11 +3928,22 @@
       // stays on the server and is never exposed in the browser.
       if (cloudApiBase) {
         try {
-          const response = await fetch(`${cloudApiBase}/api/ai/medical-search`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: q })
-          });
+          const searchController = new AbortController();
+          const searchTimeout = setTimeout(() => searchController.abort(), 35000);
+          let response;
+          try {
+            response = await fetch(`${cloudApiBase}/api/ai/medical-search`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: q }),
+              signal: searchController.signal
+            });
+          } catch (error) {
+            if (error.name === 'AbortError') throw new Error('Watchly AI took too long to respond. Please try again.');
+            throw new Error('Could not reach Watchly AI. Check your connection and try again.');
+          } finally {
+            clearTimeout(searchTimeout);
+          }
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || `Search failed (${response.status}).`);
           displaySearchResult({

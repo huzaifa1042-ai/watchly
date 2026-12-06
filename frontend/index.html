@@ -1376,6 +1376,7 @@
       soundEnabled: true,
       use24Hour: false,
       currentStepIndex: 0,
+      timerRemainingSeconds: null,
       activeSubject: 'general',
       selfReminderNote: "Don't forget 20 Patho MCQs & review flashcards!",
       // Stores subjectId for each completed focus slot in current cycle (keyed by slot index)
@@ -1442,6 +1443,7 @@
           activeSessionId: parsed.activeSessionId || null,
           activeSessionElapsedMs: Math.max(0, Number(parsed.activeSessionElapsedMs) || 0),
           activeSessionRunStartedAt: parsed.activeSessionRunStartedAt || null,
+          timerRemainingSeconds: Number.isFinite(Number(parsed.timerRemainingSeconds)) ? Math.max(0, Number(parsed.timerRemainingSeconds)) : null,
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
           journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
           absenceNotes: Array.isArray(parsed.absenceNotes) ? parsed.absenceNotes : [],
@@ -1486,7 +1488,9 @@
     let timerInterval = null;
     let endTimestamp = null;
     let totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
-    let remainingSeconds = totalDurationSeconds;
+    let remainingSeconds = Number.isFinite(Number(state.timerRemainingSeconds))
+      ? Math.min(totalDurationSeconds, Math.max(0, Number(state.timerRemainingSeconds)))
+      : totalDurationSeconds;
     let isForestViewOpen = false;
 
     // DOM Elements
@@ -1968,6 +1972,7 @@
     function applyCurrentStepMode() {
       totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
       remainingSeconds = totalDurationSeconds;
+      state.timerRemainingSeconds = totalDurationSeconds;
       isRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
@@ -2003,6 +2008,7 @@
         appendSessionEvent('resumed', { elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || 0) });
       }
       if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt) state.activeSessionRunStartedAt = new Date().toISOString();
+      state.timerRemainingSeconds = remainingSeconds;
       saveState();
       isRunning = true;
       endTimestamp = Date.now() + remainingSeconds * 1000;
@@ -2012,6 +2018,8 @@
         const nextRemaining = Math.max(0, Math.ceil(diffMs / 1000));
         if (nextRemaining !== remainingSeconds) {
           remainingSeconds = nextRemaining;
+          state.timerRemainingSeconds = remainingSeconds;
+          saveState();
           updateTimerUI();
         }
         if (remainingSeconds <= 0) {
@@ -2030,6 +2038,8 @@
         if (options.eventType !== 'silent') appendSessionEvent(options.eventType || 'paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: options.reason || '' });
         saveState();
       }
+      state.timerRemainingSeconds = remainingSeconds;
+      saveState();
       isRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
@@ -2149,6 +2159,7 @@
     }
 
     window.addEventListener('pagehide', () => {
+      if (isRunning) state.timerRemainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
       if (isRunning && getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
         state.activeSessionElapsedMs = getActiveSessionElapsedMs();
         state.activeSessionRunStartedAt = null;

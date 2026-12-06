@@ -64,7 +64,7 @@ test('timer recovery persists countdown state and checkpoints active study time'
   assert.match(html, /state\.timerRemainingSeconds = remainingSeconds/);
   assert.match(html, /Page reloaded; offline time excluded/);
   assert.match(html, /state\.activeSessionElapsedMs = getActiveSessionElapsedMs\(\)/);
-  assert.match(html, /window\.addEventListener\('pagehide',[\s\S]*?saveState\(\);\s*\}\);/);
+  assert.match(html, /window\.addEventListener\('pagehide',[\s\S]*?pauseTimer\(\{ eventType: 'paused', reason: 'Page hidden or reloaded' \}\);[\s\S]*?\}\);/);
 });
 
 test('cloud sync uses optimistic versions and retries conflicts', () => {

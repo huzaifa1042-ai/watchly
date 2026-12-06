@@ -3233,7 +3233,7 @@
     // =========================================================================
     const cloudApiBase = String(window.STANDBY_CONFIG?.apiBaseUrl || '').replace(/\/+$/, '');
     const CLOUD_SESSION_KEY = 'watchly.session.v1';
-    const CLOUD_SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    const CLOUD_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
     let cloudAccessToken = '';
     let cloudUser = null;
     try {

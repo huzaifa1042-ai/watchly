@@ -262,6 +262,8 @@ app.post('/api/ai/medical-search', medicalSearchLimiter, async (req, res) => {
 
 app.use((err, _req, res, _next) => {
   if (err && err.message && err.message.includes('Origin not allowed')) return res.status(403).json({ error: 'Origin not allowed.' });
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Request body contains invalid JSON.' });
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'Request body is too large.' });
   console.error('Unhandled request error:', err.message);
   res.status(500).json({ error: 'Unexpected server error.' });
 });

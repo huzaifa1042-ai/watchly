@@ -1649,8 +1649,10 @@
         targetY = (e.clientY / height - 0.5) * 2;
       });
 
-      // 3D depth particles (dust motes in pitch-black space)
-      const particles = Array.from({ length: 42 }, () => ({
+      // Keep the ambient layer lightweight on smaller screens.
+      const isSmallScreen = window.matchMedia('(max-width: 767px)').matches;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const particles = Array.from({ length: isSmallScreen ? 18 : 42 }, () => ({
         x: (Math.random() - 0.5) * 2.2,
         y: (Math.random() - 0.5) * 2.2,
         z: Math.random() * 1.8 + 0.2,
@@ -1659,6 +1661,9 @@
       }));
 
       let phase = 0;
+      let animationFrameId = null;
+      let lastFrameAt = 0;
+      const frameInterval = isSmallScreen ? 1000 / 24 : 1000 / 30;
 
       function render3D() {
         mouseX += (targetX - mouseX) * 0.05;
@@ -1753,10 +1758,39 @@
           focusCard.style.transform = `perspective(1000px) rotateY(${mouseX * 2.8}deg) rotateX(${-mouseY * 2.4}deg)`;
         }
 
-        requestAnimationFrame(render3D);
       }
 
-      render3D();
+      // Do not keep an animation loop alive in hidden tabs. Reduced-motion users
+      // receive a single composed frame, while normal users get a capped frame rate.
+      function scheduleAmbientFrame() {
+        if (document.hidden || animationFrameId !== null) return;
+        animationFrameId = requestAnimationFrame((timestamp) => {
+          animationFrameId = null;
+          if (!prefersReducedMotion.matches && timestamp - lastFrameAt < frameInterval) {
+            scheduleAmbientFrame();
+            return;
+          }
+          lastFrameAt = timestamp;
+          render3D();
+          if (!prefersReducedMotion.matches) scheduleAmbientFrame();
+        });
+      }
+
+      function refreshAmbientMotion() {
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        if (!document.hidden) scheduleAmbientFrame();
+      }
+
+      document.addEventListener('visibilitychange', refreshAmbientMotion);
+      if (typeof prefersReducedMotion.addEventListener === 'function') {
+        prefersReducedMotion.addEventListener('change', refreshAmbientMotion);
+      } else if (typeof prefersReducedMotion.addListener === 'function') {
+        prefersReducedMotion.addListener(refreshAmbientMotion);
+      }
+      refreshAmbientMotion();
     })();
 
     // =========================================================================
@@ -2057,7 +2091,7 @@
           watchlyMiniInterval=null; watchlyMiniWindow=null;
         });
         updateWatchlyMiniWindow();
-        watchlyMiniInterval=setInterval(updateWatchlyMiniWindow,500);
+        watchlyMiniInterval=setInterval(updateWatchlyMiniWindow,1000);
       } catch(error) {
         showFloatingBanner({tag:'Mini Window',title:'Could not open Watchly Mini',body:error.message || 'Your browser may block floating picture-in-picture windows.',duration:4200});
       }
@@ -4234,7 +4268,7 @@
     renderActiveSubjectPill();
     updateForestBadge();
     updateDigitalClock();
-    setInterval(updateDigitalClock, 500);
+    setInterval(updateDigitalClock, 1000);
     applyCurrentStepMode({ preserveRemaining: true });
   </script>
 </body>

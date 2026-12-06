@@ -67,6 +67,11 @@ test('timer recovery persists countdown state and checkpoints active study time'
   assert.match(html, /window\.addEventListener\('pagehide',[\s\S]*?pauseTimer\(\{ eventType: 'paused', reason: 'Page hidden or reloaded' \}\);[\s\S]*?\}\);/);
 });
 
+test('API reports malformed and oversized JSON request bodies accurately', () => {
+  assert.match(server, /err\.type === 'entity\.parse\.failed'[\s\S]*?res\.status\(400\)/);
+  assert.match(server, /err\.type === 'entity\.too\.large'[\s\S]*?res\.status\(413\)/);
+});
+
 test('cloud sync uses optimistic versions and retries conflicts', () => {
   assert.match(server, /version BIGINT NOT NULL DEFAULT 1/);
   assert.match(server, /SELECT \$1, \$2::jsonb, \$3, NOW\(\), 1\s+WHERE \$4 = 0/);

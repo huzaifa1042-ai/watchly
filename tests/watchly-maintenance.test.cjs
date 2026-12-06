@@ -95,7 +95,7 @@ test('Watchly Mini offers minimal and full views on the shared timer state', () 
   assert.match(html, /watchlyMiniMode === 'minimal' \? 'Mini Watchly' : 'Minimal Timer'/);
   assert.match(html, /startPauseBtn.click()/);
   assert.match(html, /getStepLabel(state.currentStepIndex)/);
-  assert.match(html, /watchlyMiniWindow.addEventListener('pagehide'/);
+  assert.match(html, /watchlyMiniWindow\.addEventListener\('pagehide'/);
 });
 
 test('progress analytics include compact study trend and mastery radar charts', () => {

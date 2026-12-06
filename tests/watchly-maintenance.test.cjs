@@ -87,3 +87,21 @@ test('frontend keeps accessible live status and reduced-motion support', () => {
   assert.match(html, /prefers-reduced-motion: reduce/);
   assert.match(html, /:focus-visible/);
 });
+
+
+test('Watchly Mini offers minimal and full views on the shared timer state', () => {
+  assert.match(html, /id="openWatchlyMiniBtn"/);
+  assert.match(html, /documentPictureInPicture.requestWindow/);
+  assert.match(html, /watchlyMiniMode === 'minimal' ? 'Mini Watchly' : 'Minimal Timer'/);
+  assert.match(html, /startPauseBtn.click()/);
+  assert.match(html, /getStepLabel(state.currentStepIndex)/);
+  assert.match(html, /watchlyMiniWindow.addEventListener('pagehide'/);
+});
+
+test('progress analytics include compact study trend and mastery radar charts', () => {
+  assert.match(html, /id="ccStudyTrendChart"/);
+  assert.match(html, /id="ccMasteryRadar"/);
+  assert.match(html, /function renderProgressCharts()/);
+  assert.match(html, /renderProgressCharts();/);
+  assert.match(html, /Subject-wise study distribution/);
+});

@@ -3606,6 +3606,12 @@
         const name = document.createElement('div');
         name.className = 'leaderboard-podium-name';
         name.textContent = entry.username || 'Scholar';
+        if (currentUsername && String(entry.username || '').toLowerCase() === currentUsername) {
+          const tag = document.createElement('span');
+          tag.className = 'leaderboard-you-tag';
+          tag.textContent = 'YOU';
+          name.appendChild(tag);
+        }
         const hours = document.createElement('div');
         hours.className = 'leaderboard-score';
         hours.textContent = Number(entry.hours || 0).toFixed(1) + 'h';

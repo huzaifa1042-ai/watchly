@@ -1443,7 +1443,7 @@
           activeSessionId: parsed.activeSessionId || null,
           activeSessionElapsedMs: Math.max(0, Number(parsed.activeSessionElapsedMs) || 0),
           activeSessionRunStartedAt: parsed.activeSessionRunStartedAt || null,
-          timerRemainingSeconds: Number.isFinite(Number(parsed.timerRemainingSeconds)) ? Math.max(0, Number(parsed.timerRemainingSeconds)) : null,
+          timerRemainingSeconds: typeof parsed.timerRemainingSeconds === 'number' && Number.isFinite(parsed.timerRemainingSeconds) ? Math.max(0, parsed.timerRemainingSeconds) : null,
           plantedTrees: Array.isArray(parsed.plantedTrees) ? parsed.plantedTrees : [],
           journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
           absenceNotes: Array.isArray(parsed.absenceNotes) ? parsed.absenceNotes : [],
@@ -1488,8 +1488,8 @@
     let timerInterval = null;
     let endTimestamp = null;
     let totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
-    let remainingSeconds = Number.isFinite(Number(state.timerRemainingSeconds))
-      ? Math.min(totalDurationSeconds, Math.max(0, Number(state.timerRemainingSeconds)))
+    let remainingSeconds = typeof state.timerRemainingSeconds === 'number' && Number.isFinite(state.timerRemainingSeconds)
+      ? Math.min(totalDurationSeconds, Math.max(0, state.timerRemainingSeconds))
       : totalDurationSeconds;
     let isForestViewOpen = false;
 
@@ -1969,16 +1969,19 @@
       }
     }
 
-    function applyCurrentStepMode() {
+    function applyCurrentStepMode({ preserveRemaining = false } = {}) {
       totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
-      remainingSeconds = totalDurationSeconds;
-      state.timerRemainingSeconds = totalDurationSeconds;
+      remainingSeconds = preserveRemaining && typeof state.timerRemainingSeconds === 'number' && Number.isFinite(state.timerRemainingSeconds)
+        ? Math.min(totalDurationSeconds, Math.max(0, state.timerRemainingSeconds))
+        : totalDurationSeconds;
+      state.timerRemainingSeconds = remainingSeconds;
       isRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
       applyThemeForMode();
       renderCycleTracker();
       updateTimerUI();
+      saveState();
     }
 
     function appendSessionEvent(type, details = {}) {
@@ -2019,7 +2022,7 @@
         if (nextRemaining !== remainingSeconds) {
           remainingSeconds = nextRemaining;
           state.timerRemainingSeconds = remainingSeconds;
-          saveState();
+          if (remainingSeconds % 5 === 0 || remainingSeconds === 0) saveState();
           updateTimerUI();
         }
         if (remainingSeconds <= 0) {
@@ -3338,7 +3341,7 @@
         if (remote.state) {
           state = mergeCloudState(state, remote.state);
           saveState();
-          applyCurrentStepMode();
+          applyCurrentStepMode({ preserveRemaining: true });
           renderActiveSubjectPill();
           updateForestBadge();
           renderHeatmapAndStats();
@@ -4009,7 +4012,7 @@
     updateForestBadge();
     updateDigitalClock();
     setInterval(updateDigitalClock, 500);
-    applyCurrentStepMode();
+    applyCurrentStepMode({ preserveRemaining: true });
   </script>
 </body>
 </html>

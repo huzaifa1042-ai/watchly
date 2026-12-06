@@ -128,3 +128,9 @@ test('low-frequency clock and mini-window refreshes avoid unnecessary half-secon
   assert.match(html, /setInterval\(updateDigitalClock, 1000\)/);
   assert.match(html, /watchlyMiniInterval=setInterval\(updateWatchlyMiniWindow,1000\)/);
 });
+
+
+test('pagehide freezes the timer and checkpoints focus time through the shared pause path', () => {
+  assert.match(html, /window\.addEventListener\('pagehide', \(\) => \{[\s\S]*?remainingSeconds = Math\.max\(0, Math\.ceil\(\(endTimestamp - Date\.now\(\)\) \/ 1000\)\);[\s\S]*?pauseTimer\(\{ eventType: 'paused', reason: 'Page hidden or reloaded' \}\);[\s\S]*?\}\);/);
+  assert.match(html, /function pauseTimer\(options = \{\}\)[\s\S]*?clearInterval\(timerInterval\);[\s\S]*?timerInterval = null;/);
+});

@@ -2052,35 +2052,16 @@
 
     let watchlyMiniWindow = null;
     let watchlyMiniInterval = null;
-    let watchlyMiniMode = 'minimal';
-
-    function getWatchlyClockText() {
-      const now = new Date();
-      return now.toLocaleTimeString([], {hour: state.use24Hour ? '2-digit' : 'numeric', minute:'2-digit', hour12: !state.use24Hour});
-    }
 
     function updateWatchlyMiniWindow() {
       if (!watchlyMiniWindow || watchlyMiniWindow.closed) return;
       const doc = watchlyMiniWindow.document;
-      const clock = doc.getElementById('miniClock');
       const timer = doc.getElementById('miniTimer');
-      const mode = doc.getElementById('miniMode');
-      const subject = doc.getElementById('miniSubject');
-      const progress = doc.getElementById('miniProgress');
-      const fullDetails = doc.getElementById('miniDetails');
-      const toggle = doc.getElementById('miniModeToggle');
-      if (!clock || !timer || !mode) return;
-      clock.textContent = getWatchlyClockText();
+      const action = doc.getElementById('miniAction');
+      if (!timer || !action) return;
       timer.textContent = formatTimer(remainingSeconds);
-      mode.textContent = getStepLabel(state.currentStepIndex);
-      subject.textContent = getSubjectMeta(state.activeSubject).name;
-      progress.style.width = Math.max(0,Math.min(100,(remainingSeconds/Math.max(1,totalDurationSeconds))*100))+'%';
-      doc.getElementById('miniAction').textContent = isRunning ? 'Pause' : 'Start';
-      doc.getElementById('miniAction').setAttribute('aria-label',isRunning?'Pause timer':'Start timer');
-      doc.getElementById('miniStatus').textContent = isRunning ? 'SESSION RUNNING' : 'READY WHEN YOU ARE';
-      fullDetails.hidden = watchlyMiniMode === 'minimal';
-      toggle.textContent = watchlyMiniMode === 'minimal' ? 'Mini Watchly' : 'Minimal Timer';
-      doc.body.classList.toggle('mini-full',watchlyMiniMode === 'full');
+      action.textContent = isRunning ? 'Pause' : 'Start';
+      action.setAttribute('aria-label', isRunning ? 'Pause timer' : 'Start timer');
     }
 
     async function openWatchlyMini() {
@@ -2093,17 +2074,12 @@
           watchlyMiniWindow.focus();
           return;
         }
-        watchlyMiniWindow = await window.documentPictureInPicture.requestWindow({width:300,height:245});
+        watchlyMiniWindow = await window.documentPictureInPicture.requestWindow({width:190,height:112});
         const doc = watchlyMiniWindow.document;
         doc.title = 'Watchly Mini';
-        doc.head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@700&display=swap");*{box-sizing:border-box}body{margin:0;padding:14px;background:radial-gradient(circle at 50% 0%,#172230 0%,#0b111a 65%,#060a10 100%);color:#fff;font-family:Inter,sans-serif;overflow:hidden;border:1px solid rgba(25,212,247,.15)}.shell{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:12px;background:rgba(5,12,20,.55);box-shadow:0 12px 35px #0009,inset 0 1px #ffffff0d}.brand{display:flex;align-items:center;justify-content:space-between;color:#91a4b8;font-size:9px;letter-spacing:.18em;font-weight:700}.clock{font:700 37px Fredoka,sans-serif;letter-spacing:-.04em;text-align:center;margin:6px 0 0;color:#f8bbd0;text-shadow:0 0 18px #f8bbd02e}.timer{font:700 42px Oswald,sans-serif;text-align:center;line-height:1.1;background:linear-gradient(180deg,#29e2ff,#06b6d4);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #19d4f738)}.mode{text-align:center;color:#91a4b8;font-size:9px;letter-spacing:.16em;margin:2px 0 8px}.bar{height:4px;background:#1b2e3b;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#19d4f7,#0ea5e9);transition:width .25s}.controls{display:flex;gap:7px;margin-top:10px}.btn{flex:1;border:1px solid #ffffff18;border-radius:999px;padding:8px 10px;background:#ffffff0a;color:#dbeafe;font:600 11px Inter;cursor:pointer}.btn.primary{background:linear-gradient(115deg,#19d4f7,#44b5fb 55%,#7399ff);color:#07131d;border:0}.status{text-align:center;font-size:8px;letter-spacing:.13em;color:#668397;margin-top:9px}.details{display:none;margin-top:8px;text-align:center;color:#a9bac9;font-size:10px}.mini-full .details{display:block}.mini-full .clock{font-size:29px;margin-top:4px}.mini-full .timer{font-size:37px}.mini-full .shell{padding:10px}.details strong{color:#d9f8ff;font-weight:600} </style>';
-        doc.body.innerHTML = '<div class="shell"><div class="brand"><span class="flex items-center gap-2"><span class="logo-mark" aria-hidden="true">◈</span><span>WATCHLY</span></span></div><div id="miniClock" class="clock">12:00</div><div id="miniTimer" class="timer">25:00</div><div id="miniMode" class="mode">FOCUS TIME</div><div class="bar"><span id="miniProgress"></span></div><div id="miniDetails" class="details" hidden>SUBJECT · <strong id="miniSubject">General</strong></div><div class="controls"><button id="miniAction" class="btn primary" type="button">Start</button><button id="miniModeToggle" class="btn" type="button">Mini Watchly</button></div><div id="miniStatus" class="status">READY WHEN YOU ARE</div></div>';
+        doc.head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Inter:wght@600;700&display=swap");*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{display:grid;place-items:center;padding:7px;background:radial-gradient(circle at 50% 0%,#172230 0%,#0b111a 72%,#060a10 100%);color:#fff;font-family:Inter,sans-serif}.shell{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:7px 8px;border:1px solid rgba(25,212,247,.18);border-radius:15px;background:rgba(5,12,20,.72);box-shadow:0 8px 22px #0008,inset 0 1px #ffffff0d}.timer{font:700 34px Oswald,sans-serif;line-height:1;background:linear-gradient(180deg,#29e2ff,#06b6d4);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #19d4f738);font-variant-numeric:tabular-nums}.btn{flex:none;min-width:54px;border:0;border-radius:999px;padding:7px 11px;background:linear-gradient(115deg,#19d4f7,#44b5fb 55%,#7399ff);color:#07131d;font:700 10px Inter,sans-serif;cursor:pointer;box-shadow:0 4px 12px #19d4f733}.btn:active{transform:scale(.96)} </style>';
+        doc.body.innerHTML = '<div class="shell"><div id="miniTimer" class="timer" aria-live="off">25:00</div><button id="miniAction" class="btn" type="button">Start</button></div>';
         doc.getElementById('miniAction').addEventListener('click',()=>startPauseBtn.click());
-        doc.getElementById('miniModeToggle').addEventListener('click',()=>{
-          watchlyMiniMode = watchlyMiniMode === 'minimal' ? 'full' : 'minimal';
-          // The browser owns Picture-in-Picture window sizing; keep the layout responsive within it.
-          updateWatchlyMiniWindow();
-        });
         watchlyMiniWindow.addEventListener('pagehide',()=>{
           if(watchlyMiniInterval) clearInterval(watchlyMiniInterval);
           watchlyMiniInterval=null; watchlyMiniWindow=null;

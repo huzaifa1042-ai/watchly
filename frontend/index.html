@@ -3305,6 +3305,8 @@
       };
       merged.dailyMinutes = mergeMaxMap(remoteState.dailyMinutes, localState.dailyMinutes);
       merged.totalSubjectMinutes = mergeMaxMap(remoteState.totalSubjectMinutes, localState.totalSubjectMinutes);
+      merged.subjectMcqs = mergeMaxMap(remoteState.subjectMcqs, localState.subjectMcqs);
+      merged.totalMcqs = Math.max(Number(remoteState.totalMcqs) || 0, Number(localState.totalMcqs) || 0);
       merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
       const mergeRecords = (remoteRows, localRows, keyFor) => {
         const records = new Map();
@@ -3326,6 +3328,8 @@
         if (tree && tree.id !== undefined) trees.set(String(tree.id), tree);
       });
       merged.plantedTrees = [...trees.values()].slice(-5000);
+      merged.journalEntries = mergeRecords(remoteState.journalEntries, localState.journalEntries, item => [item.date || '', item.note || ''].join('|')).slice(0, 50);
+      merged.absenceNotes = mergeRecords(remoteState.absenceNotes, localState.absenceNotes, item => [item.from || '', item.to || '', item.reason || ''].join('|')).slice(0, 500);
       merged.setFocusCompleted = Math.max(Number(remoteState.setFocusCompleted) || 0, Number(localState.setFocusCompleted) || 0);
       merged.setMinutesAccumulated = Math.max(Number(remoteState.setMinutesAccumulated) || 0, Number(localState.setMinutesAccumulated) || 0);
       merged.setSubjectMinutes = mergeMaxMap(remoteState.setSubjectMinutes, localState.setSubjectMinutes);

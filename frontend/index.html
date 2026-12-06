@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Watchly — Medical Study & Focus Dashboard</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -3825,7 +3825,7 @@
         category: 'Concise Study Breakdown',
         concise: `${clean} — broken down into a concise step-by-step schematic so you can grasp the mechanism quickly without leaving StandBy.`,
         flow,
-        takeaway: 'Tip: Add a Gemini API key in Settings for live generative explanations on any custom query.'
+        takeaway: 'Tip: Configure GROQ_API_KEY on the Watchly server for live generative explanations on any custom query.'
       };
     }
 
@@ -3874,7 +3874,7 @@
           answerSourceBadge.textContent = 'SEARCH UNAVAILABLE';
           answerConciseText.textContent = error.message || 'Could not reach Watchly search. Please try again.';
           answerFlowSteps.innerHTML = '';
-          answerKeyTakeaway.textContent = 'Live AI search needs GEMINI_API_KEY configured on the Watchly server.';
+          answerKeyTakeaway.textContent = 'Live AI search needs GROQ_API_KEY configured on the Watchly server.';
           return;
         }
       }
@@ -3888,7 +3888,7 @@
       answerSourceBadge.textContent = 'LIVE SEARCH NOT CONNECTED';
       answerConciseText.textContent = 'This search is not in Watchly’s built-in study index yet. Connect the Watchly AI search service to get answers for new questions.';
       answerFlowSteps.innerHTML = '';
-      answerKeyTakeaway.textContent = 'The live search service needs a deployed Watchly backend with GEMINI_API_KEY configured. No made-up answer has been shown.';
+      answerKeyTakeaway.textContent = 'The live search service needs a deployed Watchly backend with GROQ_API_KEY configured. No made-up answer has been shown.';
     }
 
     function displaySearchResult(entry, sourceLabel) {

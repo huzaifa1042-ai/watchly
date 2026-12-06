@@ -98,12 +98,18 @@ test('frontend keeps accessible live status and reduced-motion support', () => {
 });
 
 
-test('Watchly Mini offers minimal and full views on the shared timer state', () => {
+test('Watchly Mini switches between compact and expanded views with icon-only timer control', () => {
   assert.match(html, /id="openWatchlyMiniBtn"/);
-  assert.match(html, /documentPictureInPicture.requestWindow/);
-  assert.match(html, /watchlyMiniMode === 'minimal' \? 'Mini Watchly' : 'Minimal Timer'/);
+  assert.match(html, /documentPictureInPicture\.requestWindow\(\{width:210,height:116\}\)/);
+  assert.match(html, /id="miniTimer"/);
+  assert.match(html, /id="miniAction"/);
+  assert.match(html, /id="miniToggle"/);
+  assert.match(html, /id="miniClock"/);
+  assert.match(html, /id="miniMode"/);
+  assert.match(html, /id="miniProgress"/);
   assert.match(html, /startPauseBtn\.click\(\)/);
-  assert.match(html, /getStepLabel\(state\.currentStepIndex\)/);
+  assert.match(html, /miniShell\.classList\.toggle\('compact'\)/);
+  assert.match(html, /action\.innerHTML = isRunning/);
   assert.match(html, /watchlyMiniWindow\.addEventListener\('pagehide'/);
 });
 

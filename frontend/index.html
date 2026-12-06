@@ -3220,8 +3220,22 @@
     // when config.js contains an API base URL and the user signs in.
     // =========================================================================
     const cloudApiBase = String(window.STANDBY_CONFIG?.apiBaseUrl || '').replace(/\/+$/, '');
+    const CLOUD_SESSION_KEY = 'watchly.session.v1';
+    const CLOUD_SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
     let cloudAccessToken = '';
     let cloudUser = null;
+    try {
+      const savedSession = JSON.parse(sessionStorage.getItem(CLOUD_SESSION_KEY) || 'null');
+      if (savedSession && typeof savedSession.token === 'string' && savedSession.user && typeof savedSession.user.username === 'string' && Date.now() - Number(savedSession.savedAt) < CLOUD_SESSION_MAX_AGE_MS) {
+        cloudAccessToken = savedSession.token;
+        cloudUser = savedSession.user;
+      } else {
+        sessionStorage.removeItem(CLOUD_SESSION_KEY);
+      }
+    } catch (error) {
+      cloudAccessToken = '';
+      cloudUser = null;
+    }
 
     const cloudStatusText = document.getElementById('cloudStatusText');
     const accountModal = document.getElementById('accountModal');
@@ -3240,9 +3254,30 @@
       if (!cloudApiBase) throw new Error('Cloud server is not configured. Set apiBaseUrl in config.js.');
       const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
       if (cloudAccessToken) headers.Authorization = `Bearer ${cloudAccessToken}`;
-      const response = await fetch(`${cloudApiBase}${path}`, { ...options, headers });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let response;
+      try {
+        response = await fetch(`${cloudApiBase}${path}`, { ...options, headers, signal: controller.signal });
+      } catch (error) {
+        if (error.name === 'AbortError') throw new Error('The cloud server took too long to respond. Please try again.');
+        throw new Error('Could not reach the cloud server. Check your connection and try again.');
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || `Server error (${response.status})`);
+      if (!response.ok) {
+        if (response.status === 401 && !path.startsWith('/api/auth/')) {
+          cloudAccessToken = '';
+          cloudUser = null;
+          try { sessionStorage.removeItem('watchly.session.v1'); } catch (error) { /* Storage may be unavailable. */ }
+          if (typeof updateAccountModalState === 'function') updateAccountModalState();
+        }
+        const requestError = new Error(payload.error || `Server error (${response.status})`);
+        requestError.status = response.status;
+        requestError.payload = payload;
+        throw requestError;
+      }
       return payload;
     }
 
@@ -3322,6 +3357,7 @@
         });
         cloudAccessToken = result.token;
         cloudUser = result.user;
+        try { sessionStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify({ token: cloudAccessToken, user: cloudUser, savedAt: Date.now() })); } catch (error) { /* Sign-in remains usable for this page session. */ }
         document.getElementById('accountPasswordInput').value = '';
         updateAccountModalState();
         await syncCloudData();
@@ -3330,30 +3366,43 @@
       }
     }
 
+    let syncInProgress = false;
     async function syncCloudData() {
       if (!cloudAccessToken) {
         accountStatusMsg.textContent = 'Sign in before syncing.';
         return;
       }
+      if (syncInProgress) return;
+      syncInProgress = true;
       try {
         accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
-        const remote = await cloudRequest('/api/sync', { method: 'GET' });
-        if (remote.state) {
-          state = mergeCloudState(state, remote.state);
+        let synced = false;
+        for (let attempt = 0; attempt < 3 && !synced; attempt++) {
+          const remote = await cloudRequest('/api/sync', { method: 'GET' });
+          if (remote.state) state = mergeCloudState(state, remote.state);
           saveState();
-          applyCurrentStepMode({ preserveRemaining: true });
-          renderActiveSubjectPill();
-          updateForestBadge();
-          renderHeatmapAndStats();
+          try {
+            await cloudRequest('/api/sync', {
+              method: 'PUT',
+              body: JSON.stringify({ state, version: Number.isSafeInteger(remote.version) ? remote.version : 0 })
+            });
+            synced = true;
+          } catch (error) {
+            if (error.status !== 409 || attempt === 2) throw error;
+            accountStatusMsg.textContent = 'Another device updated your backup. Rechecking the latest version…';
+          }
         }
-        await cloudRequest('/api/sync', {
-          method: 'PUT',
-          body: JSON.stringify({ state })
-        });
+        if (!synced) throw new Error('Could not complete sync. Please try again.');
+        applyCurrentStepMode({ preserveRemaining: true });
+        renderActiveSubjectPill();
+        updateForestBadge();
+        renderHeatmapAndStats();
         accountStatusMsg.textContent = 'Sync complete. Your local and cloud records have been merged.';
         setCloudStatus(`Cloud synced · ${cloudUser.username}`);
       } catch (error) {
-        accountStatusMsg.textContent = error.message;
+        accountStatusMsg.textContent = error.message || 'Cloud sync failed. Please try again.';
+      } finally {
+        syncInProgress = false;
       }
     }
 
@@ -3488,6 +3537,7 @@
     document.getElementById('signOutBtn').addEventListener('click', () => {
       cloudAccessToken = '';
       cloudUser = null;
+      try { sessionStorage.removeItem(CLOUD_SESSION_KEY); } catch (error) { /* Storage may be unavailable. */ }
       updateAccountModalState();
       accountStatusMsg.textContent = 'Signed out. This device’s local study data is unchanged.';
     });

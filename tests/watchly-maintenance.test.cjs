@@ -98,12 +98,13 @@ test('frontend keeps accessible live status and reduced-motion support', () => {
 });
 
 
-test('Watchly Mini offers minimal and full views on the shared timer state', () => {
+test('Watchly Mini is a compact single-timer window with one start/pause control', () => {
   assert.match(html, /id="openWatchlyMiniBtn"/);
-  assert.match(html, /documentPictureInPicture.requestWindow/);
-  assert.match(html, /watchlyMiniMode === 'minimal' \? 'Mini Watchly' : 'Minimal Timer'/);
+  assert.match(html, /documentPictureInPicture\.requestWindow\(\{width:190,height:112\}\)/);
+  assert.match(html, /id="miniTimer"/);
+  assert.match(html, /id="miniAction"/);
   assert.match(html, /startPauseBtn\.click\(\)/);
-  assert.match(html, /getStepLabel\(state\.currentStepIndex\)/);
+  assert.doesNotMatch(html, /miniModeToggle|watchlyMiniMode|getWatchlyClockText/);
   assert.match(html, /watchlyMiniWindow\.addEventListener\('pagehide'/);
 });
 

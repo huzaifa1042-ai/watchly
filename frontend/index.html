@@ -2022,7 +2022,13 @@
         if (nextRemaining !== remainingSeconds) {
           remainingSeconds = nextRemaining;
           state.timerRemainingSeconds = remainingSeconds;
-          if (remainingSeconds % 5 === 0 || remainingSeconds === 0) saveState();
+          if (remainingSeconds % 5 === 0 || remainingSeconds === 0) {
+            if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+              state.activeSessionElapsedMs = getActiveSessionElapsedMs();
+              state.activeSessionRunStartedAt = new Date().toISOString();
+            }
+            saveState();
+          }
           updateTimerUI();
         }
         if (remainingSeconds <= 0) {

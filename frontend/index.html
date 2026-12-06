@@ -2174,13 +2174,14 @@
     }
 
     window.addEventListener('pagehide', () => {
-      if (isRunning) state.timerRemainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
-      if (isRunning && getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
+      if (!isRunning) return;
+      state.timerRemainingSeconds = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
+      if (getCurrentModeType() === 'focus' && state.activeSessionStartedAt && state.activeSessionRunStartedAt) {
         state.activeSessionElapsedMs = getActiveSessionElapsedMs();
         state.activeSessionRunStartedAt = null;
         appendSessionEvent('paused', { elapsedMs: Math.round(state.activeSessionElapsedMs), reason: 'Page closed or reloaded' });
-        saveState();
       }
+      saveState();
     });
 
     startPauseBtn.addEventListener('click', () => {

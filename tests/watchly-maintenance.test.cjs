@@ -15,7 +15,7 @@ function extractFunction(name, nextName) {
   return html.slice(start, end);
 }
 
-const mergeCloudState = new Function('structuredClone', `${extractFunction('mergeCloudState', 'updateAccountModalState')}; return mergeCloudState;`)(structuredClone);
+const mergeCloudState = new Function('structuredClone', 'toDateKey', `${extractFunction('mergeCloudState', 'updateAccountModalState')}; return mergeCloudState;`)(structuredClone, date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-'));
 
 test('cloud merge keeps the highest monotonic counters from either device', () => {
   const merged = mergeCloudState(

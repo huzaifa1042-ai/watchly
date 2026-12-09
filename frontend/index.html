@@ -3660,6 +3660,7 @@
       }
       syncPromise = (async () => {
         const syncingUser = cloudUser.username;
+        const performSync = async () => {
         try {
           accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
           let synced = false;
@@ -3693,6 +3694,13 @@
           accountStatusMsg.textContent = error.message || 'Cloud sync failed. Please try again.';
           throw error;
         }
+        };
+        // Coordinate tabs on this browser profile. A second tab waits, then
+        // fetches the version written by the first tab before attempting its save.
+        if (navigator.locks && typeof navigator.locks.request === 'function') {
+          return navigator.locks.request(`watchly-cloud-sync:${syncingUser.trim().toLowerCase()}`, performSync);
+        }
+        return performSync();
       })();
       try { await syncPromise; } finally { syncPromise = null; }
     }

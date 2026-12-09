@@ -190,3 +190,8 @@ test('leaderboard includes newly registered accounts even before their first syn
   assert.match(server, /FROM users\s+LEFT JOIN user_data ON users\.id = user_data\.user_id/);
   assert.match(server, /ORDER BY COALESCE\(user_data\.study_minutes, 0\) DESC/);
 });
+
+
+test('existing authenticated browsers are assigned their current account during migration', () => {
+  assert.match(html, /if \(!localStorage\.getItem\('watchly\.local\.owner\.v1'\)\)[\s\S]*?savedSession\.user\.username\.trim\(\)\.toLowerCase\(\)/);
+});

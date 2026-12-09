@@ -175,9 +175,9 @@ app.get('/api/leaderboard', async (_req, res) => {
       SELECT users.username, user_data.study_minutes AS minutes,
              CASE WHEN user_data.state_json->>'studyXp' ~ '^[0-9]+([.][0-9]+)?$' THEN (user_data.state_json->>'studyXp')::numeric ELSE 0 END AS xp,
              CASE WHEN jsonb_typeof(user_data.state_json->'sessionHistory') = 'array' THEN jsonb_array_length(user_data.state_json->'sessionHistory') ELSE 0 END AS sessions
-      FROM user_data JOIN users ON users.id = user_data.user_id
-      WHERE user_data.study_minutes > 0
-      ORDER BY user_data.study_minutes DESC, users.username ASC
+      FROM users
+      LEFT JOIN user_data ON users.id = user_data.user_id
+      ORDER BY COALESCE(user_data.study_minutes, 0) DESC, users.username ASC
       LIMIT 25
     `);
     res.json({ entries: result.rows.map(row => ({ username: row.username, hours: Number((Number(row.minutes) / 60).toFixed(1)), xp: Math.max(0, Math.floor(Number(row.xp) || 0)), sessions: Math.max(0, Number(row.sessions) || 0) })) });

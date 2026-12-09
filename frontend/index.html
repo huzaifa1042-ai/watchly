@@ -3691,6 +3691,53 @@
       try { await syncPromise; } finally { syncPromise = null; }
     }
 
+
+    // Automatic cloud backup: periodic while the app is open, plus a local
+    // end-of-day checkpoint. Offline changes remain local and retry on reconnect.
+    let lastAutomaticSyncAt = Date.now();
+    let automaticSyncRunning = false;
+
+    function getLocalSyncDateKey(date = new Date()) {
+      return ` ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`.trim();
+    }
+
+    async function runAutomaticSyncIfDue(force = false) {
+      if (!cloudAccessToken || !cloudUser || !navigator.onLine || automaticSyncRunning || syncPromise) return;
+      const now = new Date();
+      const todayKey = getLocalSyncDateKey(now);
+      const dailyKey = `watchly.autoSync.daily.${String(cloudUser.username).trim().toLowerCase()}`;
+      let lastDailyKey = '';
+      try { lastDailyKey = localStorage.getItem(dailyKey) || ''; } catch (error) {}
+      const endOfDayDue = now.getHours() === 23 && now.getMinutes() >= 55 && lastDailyKey !== todayKey;
+      const periodicDue = Date.now() - lastAutomaticSyncAt >= 15 * 60 * 1000;
+      if (!force && !endOfDayDue && !periodicDue) return;
+
+      automaticSyncRunning = true;
+      try {
+        await syncCloudData();
+        lastAutomaticSyncAt = Date.now();
+        if (endOfDayDue) {
+          try { localStorage.setItem(dailyKey, todayKey); } catch (error) {}
+          setCloudStatus('Daily backup complete');
+        }
+      } catch (error) {
+        // Keep the local copy intact. The next periodic/online check retries.
+        setCloudStatus('Cloud sync pending · will retry');
+      } finally {
+        automaticSyncRunning = false;
+      }
+    }
+
+    // Check once a minute so the 23:55 checkpoint is not dependent on a
+    // particular tab refresh. Browsers may throttle background tabs; the
+    // visibility and online handlers provide another retry opportunity.
+    setInterval(() => runAutomaticSyncIfDue(), 60 * 1000);
+    window.addEventListener('online', () => runAutomaticSyncIfDue(true));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) runAutomaticSyncIfDue();
+    });
+
+
     function renderLeaderboardEntries(entries, host) {
       host.innerHTML = '';
       if (!Array.isArray(entries) || !entries.length) return;

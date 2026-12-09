@@ -1118,7 +1118,10 @@
         </div>
         <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <p id="leaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-400 mb-3">Global standings · synced accounts</p>
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <p id="leaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-400">Global standings · synced accounts</p>
+        <span id="leaderboardNextUpdate" class="shrink-0 text-[9px] font-mono-tech text-cyan-300/80">Next update in 60:00</span>
+      </div>
       <div id="leaderboardRows" class="space-y-3"></div>
       <div class="flex gap-2 mt-4"><button id="leaderboardAccountBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200">Account · Sign in / Sync</button><button id="leaderboardRefreshBtn" type="button" class="px-3 py-2 rounded-full bg-white/[.05] border border-white/[.08] text-[10px] font-semibold text-slate-300">Refresh</button></div>
     </div>
@@ -2267,6 +2270,8 @@
       plantBlueprintTree(subjId, minutes);
 
       saveState();
+      // Back up completed work after its local session record is safely persisted.
+      setTimeout(() => runAutomaticSyncIfDue(true), 1500);
     }
 
     function completeMilestone({ autoAdvance = false, playSound = false, isFastForward = false } = {}) {
@@ -3658,7 +3663,7 @@
         try {
           accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
           let synced = false;
-          for (let attempt = 0; attempt < 5 && !synced; attempt++) {
+          for (let attempt = 0; attempt < 8 && !synced; attempt++) {
             const remote = await cloudRequest('/api/sync', { method: 'GET' });
             if (remote.state) state = mergeCloudState(state, remote.state);
             saveState();
@@ -3670,8 +3675,9 @@
               if (saved && Number.isSafeInteger(saved.version)) accountStatusMsg.textContent = 'Cloud backup saved. Updating your dashboard…';
               synced = true;
             } catch (error) {
-              if (error.status !== 409 || attempt === 4) throw error;
+              if (error.status !== 409 || attempt === 7) throw error;
               accountStatusMsg.textContent = 'Another device updated your backup. Safely merging the latest version…';
+              await new Promise(resolve => setTimeout(resolve, Math.min(250 * (2 ** attempt), 3000)));
             }
           }
           if (!synced) throw new Error('Could not complete sync. Please try again.');
@@ -3690,6 +3696,53 @@
       })();
       try { await syncPromise; } finally { syncPromise = null; }
     }
+
+
+    // Automatic cloud backup: after completed focus sessions, every six hours as a safety net, plus a local
+    // end-of-day checkpoint. Offline changes remain local and retry on reconnect.
+    let lastAutomaticSyncAt = Date.now();
+    let automaticSyncRunning = false;
+
+    function getLocalSyncDateKey(date = new Date()) {
+      return ` ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`.trim();
+    }
+
+    async function runAutomaticSyncIfDue(force = false) {
+      if (!cloudAccessToken || !cloudUser || !navigator.onLine || automaticSyncRunning || syncPromise) return;
+      const now = new Date();
+      const todayKey = getLocalSyncDateKey(now);
+      const dailyKey = `watchly.autoSync.daily.${String(cloudUser.username).trim().toLowerCase()}`;
+      let lastDailyKey = '';
+      try { lastDailyKey = localStorage.getItem(dailyKey) || ''; } catch (error) {}
+      const endOfDayDue = now.getHours() === 23 && now.getMinutes() >= 55 && lastDailyKey !== todayKey;
+      const periodicDue = Date.now() - lastAutomaticSyncAt >= 6 * 60 * 60 * 1000;
+      if (!force && !endOfDayDue && !periodicDue) return;
+
+      automaticSyncRunning = true;
+      try {
+        await syncCloudData();
+        lastAutomaticSyncAt = Date.now();
+        if (endOfDayDue) {
+          try { localStorage.setItem(dailyKey, todayKey); } catch (error) {}
+          setCloudStatus('Daily backup complete');
+        }
+      } catch (error) {
+        // Keep the local copy intact. The next periodic/online check retries.
+        setCloudStatus('Cloud sync pending · will retry');
+      } finally {
+        automaticSyncRunning = false;
+      }
+    }
+
+    // Check once a minute so the 23:55 checkpoint is not dependent on a
+    // particular tab refresh. Browsers may throttle background tabs; the
+    // visibility and online handlers provide another retry opportunity.
+    setInterval(() => runAutomaticSyncIfDue(), 60 * 1000);
+    window.addEventListener('online', () => runAutomaticSyncIfDue(true));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) runAutomaticSyncIfDue();
+    });
+
 
     function renderLeaderboardEntries(entries, host) {
       host.innerHTML = '';
@@ -3807,7 +3860,9 @@
         host.appendChild(list);
       }
     }
+    let leaderboardNextUpdateAt = Date.now() + 60 * 60 * 1000;
     async function loadGlobalLeaderboard(options = {}){
+      leaderboardNextUpdateAt = Date.now() + 60 * 60 * 1000;
       leaderboardRows.innerHTML = '';
       if (!options.silent) leaderboardStatus.textContent = 'Loading global standings…';
       const ccStatus = document.getElementById('leagueLeaderboardStatus');
@@ -3838,6 +3893,18 @@
         if (ccStatus) ccStatus.textContent = 'Leaderboard unavailable. Try refreshing.';
       }
     }
+    // Local countdown only; fetch the leaderboard at most once per hour.
+    setInterval(() => {
+      const remaining = Math.max(0, leaderboardNextUpdateAt - Date.now());
+      const totalSeconds = Math.ceil(remaining / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const timer = document.getElementById('leaderboardNextUpdate');
+      if (timer) timer.textContent = 'Next update in ' + (hours ? String(hours).padStart(2, '0') + ':' : '') + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      if (remaining === 0 && !document.hidden) loadGlobalLeaderboard({ silent: true });
+    }, 1000);
+
     document.getElementById('leaderboardAccountBtn')?.addEventListener('click',openAccountModal);
     document.getElementById('leaderboardRefreshBtn')?.addEventListener('click',loadGlobalLeaderboard);
     document.getElementById('openAccountBtn').addEventListener('click', openAccountModal);

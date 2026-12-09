@@ -181,9 +181,9 @@ test('account switching saves the old account snapshot before loading the next a
 
 test('sync prevents overlapping writes, retries version conflicts, and refreshes leaderboard after save', () => {
   assert.match(html, /if \(syncPromise\)[\s\S]*?A sync is already running/);
-  assert.match(html, /attempt < 5/);
+  assert.match(html, /attempt < 8/);
   assert.match(html, /await loadGlobalLeaderboard\(\{ silent: true \}\)/);
-  assert.match(html, /if \(error\.status !== 409 \|\| attempt === 4\) throw error/);
+  assert.match(html, /if \(error\.status !== 409 \|\| attempt === 7\) throw error/);
 });
 
 test('leaderboard includes newly registered accounts even before their first sync', () => {
@@ -194,4 +194,16 @@ test('leaderboard includes newly registered accounts even before their first syn
 
 test('existing authenticated browsers are assigned their current account during migration', () => {
   assert.match(html, /if \(!localStorage\.getItem\('watchly\.local\.owner\.v1'\)\)[\s\S]*?savedSession\.user\.username\.trim\(\)\.toLowerCase\(\)/);
+});
+
+test('automatic cloud backup runs after focus sessions and uses a six-hour safety interval', () => {
+  assert.match(html, /setTimeout\(\(\) => runAutomaticSyncIfDue\(true\), 1500\)/);
+  assert.match(html, /lastAutomaticSyncAt >= 6 \* 60 \* 60 \* 1000/);
+  assert.match(html, /now\.getHours\(\) === 23/);
+});
+
+test('leaderboard shows a local countdown and refreshes hourly', () => {
+  assert.match(html, /id="leaderboardNextUpdate"/);
+  assert.match(html, /leaderboardNextUpdateAt = Date\.now\(\) \+ 60 \* 60 \* 1000/);
+  assert.match(html, /setInterval\(\(\) => \{[\s\S]*?loadGlobalLeaderboard\(\{ silent: true \}\)/);
 });

@@ -3511,7 +3511,7 @@
         let xp = 0;
         (Array.isArray(rows) ? rows : []).forEach(item => {
           const minutes = Math.max(0, Number(item.minutes) || 0);
-          const day = item.startedAt ? new Date(item.startedAt).toISOString().slice(0,10) : '';
+          const day = item.startedAt && Number.isFinite(Date.parse(item.startedAt)) ? toDateKey(new Date(item.startedAt)) : '';
           if (day && day !== 'NaN-NaN-NaN') daily[day] = (daily[day] || 0) + minutes;
           const subject = item.subjectId || 'general';
           subjects[subject] = (subjects[subject] || 0) + minutes;

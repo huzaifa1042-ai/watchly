@@ -1118,7 +1118,10 @@
         </div>
         <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <p id="leaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-400 mb-3">Global standings · synced accounts</p>
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <p id="leaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-400">Global standings · synced accounts</p>
+        <span id="leaderboardNextUpdate" class="shrink-0 text-[9px] font-mono-tech text-cyan-300/80">Next update in 60:00</span>
+      </div>
       <div id="leaderboardRows" class="space-y-3"></div>
       <div class="flex gap-2 mt-4"><button id="leaderboardAccountBtn" type="button" class="px-3 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200">Account · Sign in / Sync</button><button id="leaderboardRefreshBtn" type="button" class="px-3 py-2 rounded-full bg-white/[.05] border border-white/[.08] text-[10px] font-semibold text-slate-300">Refresh</button></div>
     </div>
@@ -2267,6 +2270,8 @@
       plantBlueprintTree(subjId, minutes);
 
       saveState();
+      // Back up completed work after its local session record is safely persisted.
+      setTimeout(() => runAutomaticSyncIfDue(true), 1500);
     }
 
     function completeMilestone({ autoAdvance = false, playSound = false, isFastForward = false } = {}) {
@@ -3692,7 +3697,7 @@
     }
 
 
-    // Automatic cloud backup: periodic while the app is open, plus a local
+    // Automatic cloud backup: after completed focus sessions, every six hours as a safety net, plus a local
     // end-of-day checkpoint. Offline changes remain local and retry on reconnect.
     let lastAutomaticSyncAt = Date.now();
     let automaticSyncRunning = false;
@@ -3709,7 +3714,7 @@
       let lastDailyKey = '';
       try { lastDailyKey = localStorage.getItem(dailyKey) || ''; } catch (error) {}
       const endOfDayDue = now.getHours() === 23 && now.getMinutes() >= 55 && lastDailyKey !== todayKey;
-      const periodicDue = Date.now() - lastAutomaticSyncAt >= 15 * 60 * 1000;
+      const periodicDue = Date.now() - lastAutomaticSyncAt >= 6 * 60 * 60 * 1000;
       if (!force && !endOfDayDue && !periodicDue) return;
 
       automaticSyncRunning = true;
@@ -3854,7 +3859,9 @@
         host.appendChild(list);
       }
     }
+    let leaderboardNextUpdateAt = Date.now() + 60 * 60 * 1000;
     async function loadGlobalLeaderboard(options = {}){
+      leaderboardNextUpdateAt = Date.now() + 60 * 60 * 1000;
       leaderboardRows.innerHTML = '';
       if (!options.silent) leaderboardStatus.textContent = 'Loading global standings…';
       const ccStatus = document.getElementById('leagueLeaderboardStatus');
@@ -3885,6 +3892,18 @@
         if (ccStatus) ccStatus.textContent = 'Leaderboard unavailable. Try refreshing.';
       }
     }
+    // Local countdown only; fetch the leaderboard at most once per hour.
+    setInterval(() => {
+      const remaining = Math.max(0, leaderboardNextUpdateAt - Date.now());
+      const totalSeconds = Math.ceil(remaining / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const timer = document.getElementById('leaderboardNextUpdate');
+      if (timer) timer.textContent = 'Next update in ' + (hours ? String(hours).padStart(2, '0') + ':' : '') + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      if (remaining === 0 && !document.hidden) loadGlobalLeaderboard({ silent: true });
+    }, 1000);
+
     document.getElementById('leaderboardAccountBtn')?.addEventListener('click',openAccountModal);
     document.getElementById('leaderboardRefreshBtn')?.addEventListener('click',loadGlobalLeaderboard);
     document.getElementById('openAccountBtn').addEventListener('click', openAccountModal);

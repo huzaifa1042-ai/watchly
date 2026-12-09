@@ -1519,9 +1519,12 @@
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        const owner = localStorage.getItem('watchly.local.owner.v1');
+        if (owner) localStorage.setItem('watchly.local.account.' + owner, serialized);
       } catch (e) {
-        // Ignore storage quota issues
+        // Keep the in-memory session usable if browser storage is full or unavailable.
       }
     }
 
@@ -2251,7 +2254,7 @@
       if (gap !== null && gap <= 3) earnedXp += 8;
       else if (gap !== null && gap <= 10) earnedXp += 4;
       state.studyXp = Math.max(0, (state.studyXp || 0) + earnedXp);
-      state.sessionHistory = (state.sessionHistory || []).concat({subjectId:subjId,startedAt,endedAt,minutes,xp:earnedXp,gapMinutes:gap,targetMinutes:state.focusMinutes}).slice(-500);
+      state.sessionHistory = (state.sessionHistory || []).concat({id: state.activeSessionId || ('session-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), subjectId:subjId,startedAt,endedAt,minutes,xp:earnedXp,gapMinutes:gap,targetMinutes:state.focusMinutes}).slice(-500);
       appendSessionEvent('completed', { startedAt, endedAt, minutes, xp: earnedXp, targetMinutes: state.focusMinutes, elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || minutes * 60000) });
       state.lastFocusEndedAt = Date.parse(endedAt);
       state.activeSessionStartedAt = null;
@@ -3484,16 +3487,9 @@
       const merged = { ...remoteState, ...localState };
       const mergeMaxMap = (a, b) => {
         const out = { ...(a || {}) };
-        for (const [key, value] of Object.entries(b || {})) {
-          out[key] = Math.max(Number(out[key]) || 0, Number(value) || 0);
-        }
+        for (const [key, value] of Object.entries(b || {})) out[key] = Math.max(Number(out[key]) || 0, Number(value) || 0);
         return out;
       };
-      merged.dailyMinutes = mergeMaxMap(remoteState.dailyMinutes, localState.dailyMinutes);
-      merged.totalSubjectMinutes = mergeMaxMap(remoteState.totalSubjectMinutes, localState.totalSubjectMinutes);
-      merged.subjectMcqs = mergeMaxMap(remoteState.subjectMcqs, localState.subjectMcqs);
-      merged.totalMcqs = Math.max(Number(remoteState.totalMcqs) || 0, Number(localState.totalMcqs) || 0);
-      merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
       const mergeRecords = (remoteRows, localRows, keyFor) => {
         const records = new Map();
         [...(Array.isArray(remoteRows) ? remoteRows : []), ...(Array.isArray(localRows) ? localRows : [])].forEach(item => {
@@ -3503,9 +3499,52 @@
         });
         return [...records.values()];
       };
-      merged.sessionHistory = mergeRecords(remoteState.sessionHistory, localState.sessionHistory, item =>
-        item.id ? String(item.id) : [item.startedAt || '', item.endedAt || '', item.subjectId || '', item.minutes || 0].join('|')
-      ).sort((a,b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0)).slice(-500);
+      const sessionKey = item => item.id ? String(item.id) : [item.startedAt || '', item.endedAt || '', item.subjectId || '', item.minutes || 0].join('|');
+      const allSessions = mergeRecords(remoteState.sessionHistory, localState.sessionHistory, sessionKey)
+        .sort((a,b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0));
+
+      // Preserve historical totals while adding distinct sessions recorded on
+      // separate devices. Subtract each snapshot's visible session contribution
+      // to obtain its legacy baseline, then add the deduplicated union once.
+      const sessionTotals = rows => {
+        const daily = {}, subjects = {};
+        let xp = 0;
+        (Array.isArray(rows) ? rows : []).forEach(item => {
+          const minutes = Math.max(0, Number(item.minutes) || 0);
+          const day = item.startedAt && Number.isFinite(Date.parse(item.startedAt)) ? toDateKey(new Date(item.startedAt)) : '';
+          if (day && day !== 'NaN-NaN-NaN') daily[day] = (daily[day] || 0) + minutes;
+          const subject = item.subjectId || 'general';
+          subjects[subject] = (subjects[subject] || 0) + minutes;
+          xp += Math.max(0, Number(item.xp) || 0);
+        });
+        return { daily, subjects, xp };
+      };
+      const remoteTotals = sessionTotals(remoteState.sessionHistory);
+      const localTotals = sessionTotals(localState.sessionHistory);
+      const mergedTotals = sessionTotals(allSessions);
+      const dailyKeys = new Set([...Object.keys(remoteState.dailyMinutes || {}), ...Object.keys(localState.dailyMinutes || {}), ...Object.keys(mergedTotals.daily)]);
+      merged.dailyMinutes = {};
+      dailyKeys.forEach(key => {
+        const remoteBase = Math.max(0, (Number(remoteState.dailyMinutes?.[key]) || 0) - (remoteTotals.daily[key] || 0));
+        const localBase = Math.max(0, (Number(localState.dailyMinutes?.[key]) || 0) - (localTotals.daily[key] || 0));
+        const total = Math.max(remoteBase, localBase) + (mergedTotals.daily[key] || 0);
+        if (total > 0) merged.dailyMinutes[key] = Number(total.toFixed(2));
+      });
+      const subjectKeys = new Set([...Object.keys(remoteState.totalSubjectMinutes || {}), ...Object.keys(localState.totalSubjectMinutes || {}), ...Object.keys(mergedTotals.subjects)]);
+      merged.totalSubjectMinutes = {};
+      subjectKeys.forEach(key => {
+        const remoteBase = Math.max(0, (Number(remoteState.totalSubjectMinutes?.[key]) || 0) - (remoteTotals.subjects[key] || 0));
+        const localBase = Math.max(0, (Number(localState.totalSubjectMinutes?.[key]) || 0) - (localTotals.subjects[key] || 0));
+        const total = Math.max(remoteBase, localBase) + (mergedTotals.subjects[key] || 0);
+        if (total > 0) merged.totalSubjectMinutes[key] = Number(total.toFixed(2));
+      });
+      const remoteXpBase = Math.max(0, (Number(remoteState.studyXp) || 0) - remoteTotals.xp);
+      const localXpBase = Math.max(0, (Number(localState.studyXp) || 0) - localTotals.xp);
+      merged.studyXp = Math.floor(Math.max(remoteXpBase, localXpBase) + mergedTotals.xp);
+      merged.sessionHistory = allSessions.slice(-500);
+      merged.subjectMcqs = mergeMaxMap(remoteState.subjectMcqs, localState.subjectMcqs);
+      merged.totalMcqs = Math.max(Number(remoteState.totalMcqs) || 0, Number(localState.totalMcqs) || 0);
+      merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
       merged.sessionEvents = mergeRecords(remoteState.sessionEvents, localState.sessionEvents, item =>
         item.id ? String(item.id) : [item.at || '', item.type || '', item.sessionId || ''].join('|')
       ).sort((a,b) => Date.parse(a.at || 0) - Date.parse(b.at || 0)).slice(-1500);
@@ -3519,7 +3558,6 @@
       merged.setFocusCompleted = Math.max(Number(remoteState.setFocusCompleted) || 0, Number(localState.setFocusCompleted) || 0);
       merged.setMinutesAccumulated = Math.max(Number(remoteState.setMinutesAccumulated) || 0, Number(localState.setMinutesAccumulated) || 0);
       merged.setSubjectMinutes = mergeMaxMap(remoteState.setSubjectMinutes, localState.setSubjectMinutes);
-      merged.studyXp = Math.max(Number(remoteState.studyXp) || 0, Number(localState.studyXp) || 0);
       return merged;
     }
 
@@ -3544,6 +3582,36 @@
       accountModal.classList.remove('flex');
     }
 
+    function activateLocalAccount(username) {
+      const normalized = String(username || '').trim().toLowerCase();
+      const ownerKey = 'watchly.local.owner.v1';
+      const accountPrefix = 'watchly.local.account.';
+      const previousOwner = (localStorage.getItem(ownerKey) || '').toLowerCase();
+
+      // Preserve the previous account's device snapshot before switching identities.
+      if (previousOwner && previousOwner !== normalized) {
+        localStorage.setItem(accountPrefix + previousOwner, localStorage.getItem(STORAGE_KEY) || JSON.stringify(state));
+      }
+
+      // The first account claims legacy, unassigned local data. Later account
+      // switches load only that account's own snapshot (or a clean local state).
+      if (previousOwner && previousOwner !== normalized) {
+        try {
+          const saved = localStorage.getItem(accountPrefix + normalized);
+          state = saved ? JSON.parse(saved) : structuredClone(defaultState);
+          state = { ...structuredClone(defaultState), ...state };
+        } catch (error) {
+          state = structuredClone(defaultState);
+        }
+      }
+      localStorage.setItem(ownerKey, normalized);
+      saveState();
+      applyCurrentStepMode({ preserveRemaining: true });
+      renderActiveSubjectPill();
+      updateForestBadge();
+      renderHeatmapAndStats();
+    }
+
     async function authenticateAccount(mode) {
       const username = document.getElementById('accountUsernameInput').value.trim();
       const password = document.getElementById('accountPasswordInput').value;
@@ -3557,8 +3625,10 @@
           method: 'POST',
           body: JSON.stringify({ username, password })
         });
+        const nextUser = result.user;
+        activateLocalAccount(nextUser.username);
         cloudAccessToken = result.token;
-        cloudUser = result.user;
+        cloudUser = nextUser;
         try { sessionStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify({ token: cloudAccessToken, user: cloudUser, savedAt: Date.now() })); } catch (error) { /* Sign-in remains usable for this page session. */ }
         document.getElementById('accountPasswordInput').value = '';
         updateAccountModalState();
@@ -3568,44 +3638,52 @@
       }
     }
 
-    let syncInProgress = false;
+    let syncPromise = null;
     async function syncCloudData() {
-      if (!cloudAccessToken) {
+      if (!cloudAccessToken || !cloudUser) {
         accountStatusMsg.textContent = 'Sign in before syncing.';
         return;
       }
-      if (syncInProgress) return;
-      syncInProgress = true;
-      try {
-        accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
-        let synced = false;
-        for (let attempt = 0; attempt < 3 && !synced; attempt++) {
-          const remote = await cloudRequest('/api/sync', { method: 'GET' });
-          if (remote.state) state = mergeCloudState(state, remote.state);
-          saveState();
-          try {
-            await cloudRequest('/api/sync', {
-              method: 'PUT',
-              body: JSON.stringify({ state, version: Number.isSafeInteger(remote.version) ? remote.version : 0 })
-            });
-            synced = true;
-          } catch (error) {
-            if (error.status !== 409 || attempt === 2) throw error;
-            accountStatusMsg.textContent = 'Another device updated your backup. Rechecking the latest version…';
-          }
-        }
-        if (!synced) throw new Error('Could not complete sync. Please try again.');
-        applyCurrentStepMode({ preserveRemaining: true });
-        renderActiveSubjectPill();
-        updateForestBadge();
-        renderHeatmapAndStats();
-        accountStatusMsg.textContent = 'Sync complete. Your local and cloud records have been merged.';
-        setCloudStatus(`Cloud synced · ${cloudUser.username}`);
-      } catch (error) {
-        accountStatusMsg.textContent = error.message || 'Cloud sync failed. Please try again.';
-      } finally {
-        syncInProgress = false;
+      if (syncPromise) {
+        accountStatusMsg.textContent = 'A sync is already running. Please wait…';
+        return syncPromise;
       }
+      syncPromise = (async () => {
+        const syncingUser = cloudUser.username;
+        try {
+          accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
+          let synced = false;
+          for (let attempt = 0; attempt < 5 && !synced; attempt++) {
+            const remote = await cloudRequest('/api/sync', { method: 'GET' });
+            if (remote.state) state = mergeCloudState(state, remote.state);
+            saveState();
+            try {
+              const saved = await cloudRequest('/api/sync', {
+                method: 'PUT',
+                body: JSON.stringify({ state, version: Number.isSafeInteger(remote.version) ? remote.version : 0 })
+              });
+              if (saved && Number.isSafeInteger(saved.version)) accountStatusMsg.textContent = 'Cloud backup saved. Updating your dashboard…';
+              synced = true;
+            } catch (error) {
+              if (error.status !== 409 || attempt === 4) throw error;
+              accountStatusMsg.textContent = 'Another device updated your backup. Safely merging the latest version…';
+            }
+          }
+          if (!synced) throw new Error('Could not complete sync. Please try again.');
+          if (!cloudUser || cloudUser.username !== syncingUser) throw new Error('Account changed during sync. Please sync again.');
+          applyCurrentStepMode({ preserveRemaining: true });
+          renderActiveSubjectPill();
+          updateForestBadge();
+          renderHeatmapAndStats();
+          accountStatusMsg.textContent = 'Sync complete. This account is backed up and up to date.';
+          setCloudStatus(`Cloud synced · ${cloudUser.username}`);
+          await loadGlobalLeaderboard({ silent: true });
+        } catch (error) {
+          accountStatusMsg.textContent = error.message || 'Cloud sync failed. Please try again.';
+          throw error;
+        }
+      })();
+      try { await syncPromise; } finally { syncPromise = null; }
     }
 
     function renderLeaderboardEntries(entries, host) {
@@ -3724,16 +3802,36 @@
         host.appendChild(list);
       }
     }
-    async function loadGlobalLeaderboard(){
-      leaderboardRows.innerHTML='';leaderboardStatus.textContent='Loading global standings…';
-      const ccStatus=document.getElementById('leagueLeaderboardStatus'),ccRows=document.getElementById('leagueLeaderboardRows');
-      if(ccStatus)ccStatus.textContent='Loading global standings…';if(ccRows)ccRows.innerHTML='';
-      if(!cloudApiBase){leaderboardStatus.textContent='Cloud server is not configured.';if(ccStatus)ccStatus.textContent='Cloud server is not configured.';return;}
-      try{const result=await cloudRequest('/api/leaderboard');const entries=Array.isArray(result.entries)?result.entries:[];
-        if(!entries.length){leaderboardStatus.textContent='No study accounts have synced yet. Sign in and sync to appear here.';if(ccStatus)ccStatus.textContent='No synced accounts yet. Sign in and sync to join.';return;}
-        leaderboardStatus.textContent='Ranked by total synced study hours · XP and sessions shown as supporting stats.';renderLeaderboardEntries(entries,leaderboardRows);
-        if(ccRows){renderLeaderboardEntries(entries.slice(0,5),ccRows);if(ccStatus)ccStatus.textContent='Top '+Math.min(5,entries.length)+' of '+entries.length+' synced accounts';}
-      }catch(error){leaderboardStatus.textContent='Could not load global standings: '+error.message;if(ccStatus)ccStatus.textContent='Leaderboard unavailable. Try refreshing.';}
+    async function loadGlobalLeaderboard(options = {}){
+      leaderboardRows.innerHTML = '';
+      if (!options.silent) leaderboardStatus.textContent = 'Loading global standings…';
+      const ccStatus = document.getElementById('leagueLeaderboardStatus');
+      const ccRows = document.getElementById('leagueLeaderboardRows');
+      if (ccStatus && !options.silent) ccStatus.textContent = 'Loading global standings…';
+      if (ccRows) ccRows.innerHTML = '';
+      if (!cloudApiBase) {
+        leaderboardStatus.textContent = 'Cloud server is not configured.';
+        if (ccStatus) ccStatus.textContent = 'Cloud server is not configured.';
+        return;
+      }
+      try {
+        const result = await cloudRequest('/api/leaderboard');
+        const entries = Array.isArray(result.entries) ? result.entries : [];
+        if (!entries.length) {
+          leaderboardStatus.textContent = 'No accounts are registered yet.';
+          if (ccStatus) ccStatus.textContent = 'No accounts yet. Create an account to join.';
+          return;
+        }
+        leaderboardStatus.textContent = 'Ranked by total synced study hours · XP and completed sessions shown as supporting stats.';
+        renderLeaderboardEntries(entries, leaderboardRows);
+        if (ccRows) {
+          renderLeaderboardEntries(entries.slice(0, 5), ccRows);
+          if (ccStatus) ccStatus.textContent = 'Top ' + Math.min(5, entries.length) + ' of ' + entries.length + ' accounts';
+        }
+      } catch (error) {
+        leaderboardStatus.textContent = 'Could not load global standings: ' + error.message;
+        if (ccStatus) ccStatus.textContent = 'Leaderboard unavailable. Try refreshing.';
+      }
     }
     document.getElementById('leaderboardAccountBtn')?.addEventListener('click',openAccountModal);
     document.getElementById('leaderboardRefreshBtn')?.addEventListener('click',loadGlobalLeaderboard);
@@ -3749,7 +3847,7 @@
       cloudUser = null;
       try { sessionStorage.removeItem(CLOUD_SESSION_KEY); } catch (error) { /* Storage may be unavailable. */ }
       updateAccountModalState();
-      accountStatusMsg.textContent = 'Signed out. This device’s local study data is unchanged.';
+      accountStatusMsg.textContent = 'Signed out. This device’s local study data remains saved to its previous account profile.';
     });
     const studyReportModal = document.getElementById('studyReportModal');
     const reportDateInput = document.getElementById('reportDateInput');

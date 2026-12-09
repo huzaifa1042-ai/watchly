@@ -15,7 +15,7 @@ function extractFunction(name, nextName) {
   return html.slice(start, end);
 }
 
-const mergeCloudState = new Function('structuredClone', `${extractFunction('mergeCloudState', 'updateAccountModalState')}; return mergeCloudState;`)(structuredClone);
+const mergeCloudState = new Function('structuredClone', 'toDateKey', `${extractFunction('mergeCloudState', 'updateAccountModalState')}; return mergeCloudState;`)(structuredClone, date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-'));
 
 test('cloud merge keeps the highest monotonic counters from either device', () => {
   const merged = mergeCloudState(
@@ -154,4 +154,39 @@ test('pagehide freezes the timer and checkpoints focus time through the shared p
 test('small-phone profile metrics reflow without changing desktop layout', () => {
   assert.match(html, /@media \(max-width: 380px\)[\s\S]*?#cc-overview \.grid\.grid-cols-3\.gap-2\.mb-4\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(html, /#cc-overview \.grid\.grid-cols-3\.gap-2\.mb-4 > :last-child\s*\{\s*grid-column: 1 \/ -1/);
+});
+
+
+test('multi-device merge adds distinct same-day sessions instead of taking only the larger aggregate', () => {
+  const remoteSession = { id: 'remote-1', startedAt: '2026-12-08T08:00:00Z', endedAt: '2026-12-08T08:30:00Z', subjectId: 'ent', minutes: 30, xp: 40 };
+  const localSession = { id: 'local-1', startedAt: '2026-12-08T09:00:00Z', endedAt: '2026-12-08T09:20:00Z', subjectId: 'ent', minutes: 20, xp: 25 };
+  const merged = mergeCloudState(
+    { dailyMinutes: { '2026-12-08': 50 }, totalSubjectMinutes: { ent: 80 }, studyXp: 100, sessionHistory: [remoteSession] },
+    { dailyMinutes: { '2026-12-08': 40 }, totalSubjectMinutes: { ent: 70 }, studyXp: 85, sessionHistory: [localSession] }
+  );
+  assert.equal(merged.dailyMinutes['2026-12-08'], 70);
+  assert.equal(merged.totalSubjectMinutes.ent, 100);
+  assert.equal(merged.studyXp, 125);
+  assert.equal(merged.sessionHistory.length, 2);
+});
+
+test('account switching saves the old account snapshot before loading the next account', () => {
+  const activate = html.slice(html.indexOf('function activateLocalAccount'), html.indexOf('async function authenticateAccount'));
+  assert.match(activate, /accountPrefix \+ previousOwner/);
+  assert.match(activate, /state = saved \? JSON\.parse\(saved\) : structuredClone\(defaultState\)/);
+  assert.ok(activate.indexOf('localStorage.setItem(ownerKey, normalized)') > activate.indexOf('state = saved'));
+  assert.match(html, /watchly\.local\.owner\.v1/);
+  assert.match(html, /watchly\.local\.account\./);
+});
+
+test('sync prevents overlapping writes, retries version conflicts, and refreshes leaderboard after save', () => {
+  assert.match(html, /if \(syncPromise\)[\s\S]*?A sync is already running/);
+  assert.match(html, /attempt < 5/);
+  assert.match(html, /await loadGlobalLeaderboard\(\{ silent: true \}\)/);
+  assert.match(html, /if \(error\.status !== 409 \|\| attempt === 4\) throw error/);
+});
+
+test('leaderboard includes newly registered accounts even before their first sync', () => {
+  assert.match(server, /FROM users\s+LEFT JOIN user_data ON users\.id = user_data\.user_id/);
+  assert.match(server, /ORDER BY COALESCE\(user_data\.study_minutes, 0\) DESC/);
 });

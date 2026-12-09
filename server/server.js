@@ -144,24 +144,20 @@ app.put('/api/sync', requireAuth, async (req, res) => {
   const serialized = JSON.stringify(state);
   if (Buffer.byteLength(serialized, 'utf8') > 900 * 1024) return res.status(413).json({ error: 'Backup is too large (maximum 900 KB).' });
   const minutes = totalMinutesFromState(state);
-  const expectedVersion = req.body?.version;
-  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) {
-    return res.status(400).json({ error: 'A valid cloud backup version is required. Fetch the latest backup and sync again.' });
-  }
   try {
+    // Simple last-write save: the client fetches and merges the latest backup
+    // immediately before this request. Avoid rejecting a valid save because
+    // another tab advanced the version between its read and write.
     const result = await pool.query(`
       INSERT INTO user_data (user_id, state_json, study_minutes, updated_at, version)
-      SELECT $1, $2::jsonb, $3, NOW(), 1
-      WHERE $4 = 0
+      VALUES ($1, $2::jsonb, $3, NOW(), 1)
       ON CONFLICT (user_id) DO UPDATE SET
         state_json = EXCLUDED.state_json,
         study_minutes = EXCLUDED.study_minutes,
         updated_at = NOW(),
         version = user_data.version + 1
-      WHERE user_data.version = $4
       RETURNING updated_at, version
-    `, [req.auth.sub, serialized, minutes, expectedVersion]);
-    if (!result.rowCount) return res.status(409).json({ error: 'Your cloud backup changed on another device. Watchly will fetch the latest version; please sync again.', conflict: true });
+    `, [req.auth.sub, serialized, minutes]);
     res.json({ ok: true, studyMinutes: minutes, updatedAt: result.rows[0].updated_at, version: Number(result.rows[0].version) || 1 });
   } catch (error) {
     console.error('Sync write failed:', error.message);

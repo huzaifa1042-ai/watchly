@@ -72,15 +72,11 @@ test('API reports malformed and oversized JSON request bodies accurately', () =>
   assert.match(server, /err\.type === 'entity\.too\.large'[\s\S]*?res\.status\(413\)/);
 });
 
-test('cloud sync uses optimistic versions and retries conflicts', () => {
-  assert.match(server, /version BIGINT NOT NULL DEFAULT 1/);
-  assert.match(server, /SELECT \$1, \$2::jsonb, \$3, NOW\(\), 1\s+WHERE \$4 = 0/);
-  assert.match(server, /user_data\.version = \$4/);
-  assert.match(server, /Number\.isSafeInteger\(expectedVersion\)/);
-  assert.match(server, /A valid cloud backup version is required/);
-  assert.doesNotMatch(server, /\$4::bigint IS NULL/);
-  assert.match(server, /res\.status\(409\)/);
-  assert.match(html, /error\.status !== 409/);
+test('cloud sync saves the latest merged state without rejecting stale client versions', () => {
+  assert.match(server, /ON CONFLICT \(user_id\) DO UPDATE SET[\s\S]*?version = user_data\.version \+ 1/);
+  assert.match(server, /RETURNING updated_at, version/);
+  assert.doesNotMatch(server, /WHERE user_data\.version = \$4/);
+  assert.doesNotMatch(server.slice(server.indexOf("app.put('/api/sync'"), server.indexOf("app.get('/api/leaderboard'")), /res\.status\(409\)/);
   assert.match(html, /version: Number\.isSafeInteger\(remote\.version\)/);
 });
 
@@ -179,11 +175,11 @@ test('account switching saves the old account snapshot before loading the next a
   assert.match(html, /watchly\.local\.account\./);
 });
 
-test('sync prevents overlapping writes, retries version conflicts, and refreshes leaderboard after save', () => {
+test('sync prevents overlapping writes and refreshes leaderboard after save', () => {
   assert.match(html, /if \(syncPromise\)[\s\S]*?A sync is already running/);
   assert.match(html, /attempt < 8/);
   assert.match(html, /await loadGlobalLeaderboard\(\{ silent: true \}\)/);
-  assert.match(html, /if \(error\.status !== 409 \|\| attempt === 7\) throw error/);
+
 });
 
 test('leaderboard includes newly registered accounts even before their first sync', () => {

@@ -207,3 +207,9 @@ test('leaderboard shows a local countdown and refreshes hourly', () => {
   assert.match(html, /leaderboardNextUpdateAt = Date\.now\(\) \+ 60 \* 60 \* 1000/);
   assert.match(html, /setInterval\(\(\) => \{[\s\S]*?loadGlobalLeaderboard\(\{ silent: true \}\)/);
 });
+
+test('cloud sync is serialized across browser tabs for the same account', () => {
+  assert.match(html, /navigator\.locks\.request\(lockName, \{ mode: 'exclusive' \}, task\)/);
+  assert.match(html, /watchly-cloud-sync-/);
+  assert.match(html, /A Watchly tab or device updated your backup/);
+});

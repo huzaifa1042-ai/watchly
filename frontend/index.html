@@ -3649,6 +3649,42 @@
     }
 
     let syncPromise = null;
+    const syncTabId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random());
+    const syncLockKey = 'watchly.cloudSync.lock.v1';
+
+    async function withCrossTabSyncLock(username, task) {
+      const lockName = 'watchly-cloud-sync-' + String(username).trim().toLowerCase();
+      // Web Locks provide an atomic same-origin, cross-tab mutex in modern browsers.
+      if (navigator.locks && typeof navigator.locks.request === 'function') {
+        return navigator.locks.request(lockName, { mode: 'exclusive' }, task);
+      }
+
+      // Fallback for browsers without Web Locks: short renewable localStorage lease.
+      const owner = syncTabId + ':' + Date.now();
+      const deadline = Date.now() + 20000;
+      while (Date.now() < deadline) {
+        let current = null;
+        try { current = JSON.parse(localStorage.getItem(syncLockKey) || 'null'); } catch (error) {}
+        if (!current || current.expiresAt < Date.now()) {
+          try {
+            localStorage.setItem(syncLockKey, JSON.stringify({ owner, username: lockName, expiresAt: Date.now() + 30000 }));
+            const verify = JSON.parse(localStorage.getItem(syncLockKey) || 'null');
+            if (verify && verify.owner === owner) {
+              try { return await task(); }
+              finally {
+                try {
+                  const latest = JSON.parse(localStorage.getItem(syncLockKey) || 'null');
+                  if (latest && latest.owner === owner) localStorage.removeItem(syncLockKey);
+                } catch (error) {}
+              }
+            }
+          } catch (error) { /* Continue waiting; never discard local study data. */ }
+        }
+        await new Promise(resolve => setTimeout(resolve, 350 + Math.floor(Math.random() * 250)));
+      }
+      throw new Error('Another Watchly tab is syncing this account. Please wait a moment and try again.');
+    }
+
     async function syncCloudData() {
       if (!cloudAccessToken || !cloudUser) {
         accountStatusMsg.textContent = 'Sign in before syncing.';
@@ -3658,29 +3694,31 @@
         accountStatusMsg.textContent = 'A sync is already running. Please wait…';
         return syncPromise;
       }
+      const syncingUser = cloudUser.username;
       syncPromise = (async () => {
-        const syncingUser = cloudUser.username;
         try {
-          accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
-          let synced = false;
-          for (let attempt = 0; attempt < 8 && !synced; attempt++) {
-            const remote = await cloudRequest('/api/sync', { method: 'GET' });
-            if (remote.state) state = mergeCloudState(state, remote.state);
-            saveState();
-            try {
-              const saved = await cloudRequest('/api/sync', {
-                method: 'PUT',
-                body: JSON.stringify({ state, version: Number.isSafeInteger(remote.version) ? remote.version : 0 })
-              });
-              if (saved && Number.isSafeInteger(saved.version)) accountStatusMsg.textContent = 'Cloud backup saved. Updating your dashboard…';
-              synced = true;
-            } catch (error) {
-              if (error.status !== 409 || attempt === 7) throw error;
-              accountStatusMsg.textContent = 'Another device updated your backup. Safely merging the latest version…';
-              await new Promise(resolve => setTimeout(resolve, Math.min(250 * (2 ** attempt), 3000)));
+          await withCrossTabSyncLock(syncingUser, async () => {
+            accountStatusMsg.textContent = 'Merging this device with your cloud backup…';
+            let synced = false;
+            for (let attempt = 0; attempt < 8 && !synced; attempt++) {
+              const remote = await cloudRequest('/api/sync', { method: 'GET' });
+              if (remote.state) state = mergeCloudState(state, remote.state);
+              saveState();
+              try {
+                const saved = await cloudRequest('/api/sync', {
+                  method: 'PUT',
+                  body: JSON.stringify({ state, version: Number.isSafeInteger(remote.version) ? remote.version : 0 })
+                });
+                if (saved && Number.isSafeInteger(saved.version)) accountStatusMsg.textContent = 'Cloud backup saved. Updating your dashboard…';
+                synced = true;
+              } catch (error) {
+                if (error.status !== 409 || attempt === 7) throw error;
+                accountStatusMsg.textContent = 'A Watchly tab or device updated your backup. Safely merging the latest version…';
+                await new Promise(resolve => setTimeout(resolve, Math.min(300 * (2 ** attempt), 4000)));
+              }
             }
-          }
-          if (!synced) throw new Error('Could not complete sync. Please try again.');
+            if (!synced) throw new Error('Could not complete sync. Please try again.');
+          });
           if (!cloudUser || cloudUser.username !== syncingUser) throw new Error('Account changed during sync. Please sync again.');
           applyCurrentStepMode({ preserveRemaining: true });
           renderActiveSubjectPill();
@@ -3696,7 +3734,6 @@
       })();
       try { await syncPromise; } finally { syncPromise = null; }
     }
-
 
     // Automatic cloud backup: after completed focus sessions, every six hours as a safety net, plus a local
     // end-of-day checkpoint. Offline changes remain local and retry on reconnect.

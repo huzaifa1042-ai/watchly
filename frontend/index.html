@@ -3430,6 +3430,11 @@
       if (savedSession && typeof savedSession.token === 'string' && savedSession.user && typeof savedSession.user.username === 'string' && Date.now() - Number(savedSession.savedAt) < CLOUD_SESSION_MAX_AGE_MS) {
         cloudAccessToken = savedSession.token;
         cloudUser = savedSession.user;
+        // One-time migration: bind legacy local data to the account already
+        // authenticated in this browser before account-isolated snapshots existed.
+        if (!localStorage.getItem('watchly.local.owner.v1')) {
+          localStorage.setItem('watchly.local.owner.v1', savedSession.user.username.trim().toLowerCase());
+        }
       } else {
         sessionStorage.removeItem(CLOUD_SESSION_KEY);
       }

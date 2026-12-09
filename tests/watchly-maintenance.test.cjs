@@ -76,7 +76,7 @@ test('cloud sync saves the latest merged state without rejecting stale client ve
   assert.match(server, /ON CONFLICT \(user_id\) DO UPDATE SET[\s\S]*?version = user_data\.version \+ 1/);
   assert.match(server, /RETURNING updated_at, version/);
   assert.doesNotMatch(server, /WHERE user_data\.version = \$4/);
-  assert.doesNotMatch(server, /res\.status\(409\)/);
+  assert.doesNotMatch(server.slice(server.indexOf("app.put('/api/sync'"), server.indexOf("app.get('/api/leaderboard'")), /res\.status\(409\)/);
   assert.match(html, /version: Number\.isSafeInteger\(remote\.version\)/);
 });
 

@@ -2254,7 +2254,7 @@
       if (gap !== null && gap <= 3) earnedXp += 8;
       else if (gap !== null && gap <= 10) earnedXp += 4;
       state.studyXp = Math.max(0, (state.studyXp || 0) + earnedXp);
-      state.sessionHistory = (state.sessionHistory || []).concat({subjectId:subjId,startedAt,endedAt,minutes,xp:earnedXp,gapMinutes:gap,targetMinutes:state.focusMinutes}).slice(-500);
+      state.sessionHistory = (state.sessionHistory || []).concat({id: state.activeSessionId || ('session-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), subjectId:subjId,startedAt,endedAt,minutes,xp:earnedXp,gapMinutes:gap,targetMinutes:state.focusMinutes}).slice(-500);
       appendSessionEvent('completed', { startedAt, endedAt, minutes, xp: earnedXp, targetMinutes: state.focusMinutes, elapsedMs: Math.round(Number(state.activeSessionElapsedMs) || minutes * 60000) });
       state.lastFocusEndedAt = Date.parse(endedAt);
       state.activeSessionStartedAt = null;
@@ -3487,16 +3487,9 @@
       const merged = { ...remoteState, ...localState };
       const mergeMaxMap = (a, b) => {
         const out = { ...(a || {}) };
-        for (const [key, value] of Object.entries(b || {})) {
-          out[key] = Math.max(Number(out[key]) || 0, Number(value) || 0);
-        }
+        for (const [key, value] of Object.entries(b || {})) out[key] = Math.max(Number(out[key]) || 0, Number(value) || 0);
         return out;
       };
-      merged.dailyMinutes = mergeMaxMap(remoteState.dailyMinutes, localState.dailyMinutes);
-      merged.totalSubjectMinutes = mergeMaxMap(remoteState.totalSubjectMinutes, localState.totalSubjectMinutes);
-      merged.subjectMcqs = mergeMaxMap(remoteState.subjectMcqs, localState.subjectMcqs);
-      merged.totalMcqs = Math.max(Number(remoteState.totalMcqs) || 0, Number(localState.totalMcqs) || 0);
-      merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
       const mergeRecords = (remoteRows, localRows, keyFor) => {
         const records = new Map();
         [...(Array.isArray(remoteRows) ? remoteRows : []), ...(Array.isArray(localRows) ? localRows : [])].forEach(item => {
@@ -3506,9 +3499,52 @@
         });
         return [...records.values()];
       };
-      merged.sessionHistory = mergeRecords(remoteState.sessionHistory, localState.sessionHistory, item =>
-        item.id ? String(item.id) : [item.startedAt || '', item.endedAt || '', item.subjectId || '', item.minutes || 0].join('|')
-      ).sort((a,b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0)).slice(-500);
+      const sessionKey = item => item.id ? String(item.id) : [item.startedAt || '', item.endedAt || '', item.subjectId || '', item.minutes || 0].join('|');
+      const allSessions = mergeRecords(remoteState.sessionHistory, localState.sessionHistory, sessionKey)
+        .sort((a,b) => Date.parse(a.startedAt || 0) - Date.parse(b.startedAt || 0));
+
+      // Preserve historical totals while adding distinct sessions recorded on
+      // separate devices. Subtract each snapshot's visible session contribution
+      // to obtain its legacy baseline, then add the deduplicated union once.
+      const sessionTotals = rows => {
+        const daily = {}, subjects = {};
+        let xp = 0;
+        (Array.isArray(rows) ? rows : []).forEach(item => {
+          const minutes = Math.max(0, Number(item.minutes) || 0);
+          const day = item.startedAt ? new Date(item.startedAt).toISOString().slice(0,10) : '';
+          if (day && day !== 'NaN-NaN-NaN') daily[day] = (daily[day] || 0) + minutes;
+          const subject = item.subjectId || 'general';
+          subjects[subject] = (subjects[subject] || 0) + minutes;
+          xp += Math.max(0, Number(item.xp) || 0);
+        });
+        return { daily, subjects, xp };
+      };
+      const remoteTotals = sessionTotals(remoteState.sessionHistory);
+      const localTotals = sessionTotals(localState.sessionHistory);
+      const mergedTotals = sessionTotals(allSessions);
+      const dailyKeys = new Set([...Object.keys(remoteState.dailyMinutes || {}), ...Object.keys(localState.dailyMinutes || {}), ...Object.keys(mergedTotals.daily)]);
+      merged.dailyMinutes = {};
+      dailyKeys.forEach(key => {
+        const remoteBase = Math.max(0, (Number(remoteState.dailyMinutes?.[key]) || 0) - (remoteTotals.daily[key] || 0));
+        const localBase = Math.max(0, (Number(localState.dailyMinutes?.[key]) || 0) - (localTotals.daily[key] || 0));
+        const total = Math.max(remoteBase, localBase) + (mergedTotals.daily[key] || 0);
+        if (total > 0) merged.dailyMinutes[key] = Number(total.toFixed(2));
+      });
+      const subjectKeys = new Set([...Object.keys(remoteState.totalSubjectMinutes || {}), ...Object.keys(localState.totalSubjectMinutes || {}), ...Object.keys(mergedTotals.subjects)]);
+      merged.totalSubjectMinutes = {};
+      subjectKeys.forEach(key => {
+        const remoteBase = Math.max(0, (Number(remoteState.totalSubjectMinutes?.[key]) || 0) - (remoteTotals.subjects[key] || 0));
+        const localBase = Math.max(0, (Number(localState.totalSubjectMinutes?.[key]) || 0) - (localTotals.subjects[key] || 0));
+        const total = Math.max(remoteBase, localBase) + (mergedTotals.subjects[key] || 0);
+        if (total > 0) merged.totalSubjectMinutes[key] = Number(total.toFixed(2));
+      });
+      const remoteXpBase = Math.max(0, (Number(remoteState.studyXp) || 0) - remoteTotals.xp);
+      const localXpBase = Math.max(0, (Number(localState.studyXp) || 0) - localTotals.xp);
+      merged.studyXp = Math.floor(Math.max(remoteXpBase, localXpBase) + mergedTotals.xp);
+      merged.sessionHistory = allSessions.slice(-500);
+      merged.subjectMcqs = mergeMaxMap(remoteState.subjectMcqs, localState.subjectMcqs);
+      merged.totalMcqs = Math.max(Number(remoteState.totalMcqs) || 0, Number(localState.totalMcqs) || 0);
+      merged.slotSubjects = { ...(remoteState.slotSubjects || {}), ...(localState.slotSubjects || {}) };
       merged.sessionEvents = mergeRecords(remoteState.sessionEvents, localState.sessionEvents, item =>
         item.id ? String(item.id) : [item.at || '', item.type || '', item.sessionId || ''].join('|')
       ).sort((a,b) => Date.parse(a.at || 0) - Date.parse(b.at || 0)).slice(-1500);
@@ -3522,7 +3558,6 @@
       merged.setFocusCompleted = Math.max(Number(remoteState.setFocusCompleted) || 0, Number(localState.setFocusCompleted) || 0);
       merged.setMinutesAccumulated = Math.max(Number(remoteState.setMinutesAccumulated) || 0, Number(localState.setMinutesAccumulated) || 0);
       merged.setSubjectMinutes = mergeMaxMap(remoteState.setSubjectMinutes, localState.setSubjectMinutes);
-      merged.studyXp = Math.max(Number(remoteState.studyXp) || 0, Number(localState.studyXp) || 0);
       return merged;
     }
 
@@ -3568,7 +3603,6 @@
         } catch (error) {
           state = structuredClone(defaultState);
         }
-        saveState();
       }
       localStorage.setItem(ownerKey, normalized);
       saveState();

@@ -1284,6 +1284,38 @@
           <rect x="4" y="4" width="16" height="16" rx="4"/>
           <path d="M8.5 12.2l2.3 2.3 4.8-5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>`
+      },
+      {
+        id: 'gynecology',
+        name: 'Gynecology',
+        short: 'Gynae',
+        color: '#f9a8d4',
+        // Female reproductive health symbol
+        svg: `<svg class="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="7" r="3"/>
+          <path d="M12 10v10m-4-6h8m-4 6v2" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'surgery',
+        name: 'Surgery',
+        short: 'Surgery',
+        color: '#fb923c',
+        // Surgical scalpel symbol
+        svg: `<svg class="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 4l6 6M4 20l10-10m-7 7l-3 3m10-16l4-4 3 3-4 4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 12l-2 2" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'medicine',
+        name: 'Medicine',
+        short: 'Medicine',
+        color: '#86efac',
+        // Medical cross symbol
+        svg: `<svg class="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" stroke-linejoin="round"/>
+        </svg>`
       }
     ];
 
@@ -1488,6 +1520,52 @@
     };
 
     let state = loadState();
+
+    // One-time correction: the 13 hours previously logged under General were
+    // actually Gynecology study. Keep General available for future sessions.
+    const GENERAL_GYNECOLOGY_MIGRATION_KEY = 'watchly.general-to-gynecology.13h.v1';
+    function migrateGeneralStudyToGynecology() {
+      if (state.generalGynecologyMigrationV1) return;
+      const transferMinutes = 13 * 60;
+      const generalMinutes = Math.max(0, Number(state.totalSubjectMinutes?.general) || 0);
+      if (generalMinutes < transferMinutes) return;
+
+      state.totalSubjectMinutes = { ...(state.totalSubjectMinutes || {}) };
+      state.totalSubjectMinutes.general = generalMinutes - transferMinutes;
+      state.totalSubjectMinutes.gynecology = (Number(state.totalSubjectMinutes.gynecology) || 0) + transferMinutes;
+
+      // Retag the matching historical session minutes so reports and cloud
+      // merges agree with the corrected subject totals. Split only if needed.
+      let remaining = transferMinutes;
+      const migratedHistory = [];
+      (Array.isArray(state.sessionHistory) ? state.sessionHistory : []).forEach((item, index) => {
+        const minutes = Math.max(0, Number(item.minutes) || 0);
+        if (remaining <= 0 || (item.subjectId || 'general') !== 'general' || minutes <= 0) {
+          migratedHistory.push(item);
+          return;
+        }
+        const moved = Math.min(minutes, remaining);
+        if (moved === minutes) {
+          migratedHistory.push({ ...item, subjectId: 'gynecology' });
+        } else {
+          const originalXp = Math.max(0, Number(item.xp) || 0);
+          const movedXp = Math.floor(originalXp * moved / minutes);
+          migratedHistory.push({ ...item, minutes: minutes - moved, xp: originalXp - movedXp });
+          migratedHistory.push({
+            ...item,
+            id: String(item.id || ('legacy-session-' + index)) + '-gynae-migration-v1',
+            subjectId: 'gynecology',
+            minutes: moved,
+            xp: movedXp
+          });
+        }
+        remaining -= moved;
+      });
+      state.sessionHistory = migratedHistory;
+      state.generalGynecologyMigrationV1 = true;
+      saveState();
+    }
+    migrateGeneralStudyToGynecology();
 
     function loadState() {
       try {

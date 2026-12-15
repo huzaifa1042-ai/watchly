@@ -3646,6 +3646,21 @@
       merged.setFocusCompleted = Math.max(Number(remoteState.setFocusCompleted) || 0, Number(localState.setFocusCompleted) || 0);
       merged.setMinutesAccumulated = Math.max(Number(remoteState.setMinutesAccumulated) || 0, Number(localState.setMinutesAccumulated) || 0);
       merged.setSubjectMinutes = mergeMaxMap(remoteState.setSubjectMinutes, localState.setSubjectMinutes);
+
+      // Carry the one-time General → Gynecology correction into an older cloud
+      // backup. Session minutes already retagged in the merged history are
+      // accounted for above; move only the remaining legacy aggregate baseline.
+      if (localState.generalGynecologyMigrationV1 && !remoteState.generalGynecologyMigrationV1) {
+        const legacySessionMinutes = remoteTotals.subjects.general || 0;
+        const remainingCorrection = Math.max(0, 13 * 60 - legacySessionMinutes);
+        const generalTotal = Math.max(0, Number(merged.totalSubjectMinutes.general) || 0);
+        const moved = Math.min(generalTotal, remainingCorrection);
+        if (moved > 0) {
+          merged.totalSubjectMinutes.general = Number((generalTotal - moved).toFixed(2));
+          merged.totalSubjectMinutes.gynecology = Number(((Number(merged.totalSubjectMinutes.gynecology) || 0) + moved).toFixed(2));
+        }
+        merged.generalGynecologyMigrationV1 = true;
+      }
       return merged;
     }
 

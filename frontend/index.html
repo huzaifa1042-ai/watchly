@@ -1128,15 +1128,15 @@
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-lg font-bold">Study Leaderboard</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">Your squad · local now, global when connected</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Synced study standings · choose a period</p>
         </div>
         <button id="closeLeaderboardBtn" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
-      <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="hidden flex items-center justify-between gap-2 mb-3">
         <p id="leaderboardStatus" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-slate-400">Global standings · synced accounts</p>
         <span id="leaderboardNextUpdate" class="shrink-0 text-[9px] font-mono-tech text-cyan-300/80">Next update in 60:00</span>
       </div>
-      <div id="leaderboardRows" class="space-y-3"></div>
+      <div id="leaderboardRows" class="hidden space-y-3"></div>
       <div class="mt-5 flex gap-2" role="tablist" aria-label="Leaderboard time period">
         <button type="button" id="leaderboardTodayTab" role="tab" aria-selected="true" class="leaderboard-period-tab px-4 py-2 rounded-full text-xs font-bold border border-cyan-400/40 bg-cyan-500/20 text-cyan-100">Today</button>
         <button type="button" id="leaderboardThreeDayTab" role="tab" aria-selected="false" class="leaderboard-period-tab px-4 py-2 rounded-full text-xs font-bold border border-white/10 bg-white/[.04] text-slate-400">Past 3 Days</button>

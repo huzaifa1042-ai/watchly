@@ -187,7 +187,7 @@ app.get('/api/leaderboard', async (_req, res) => {
 // Period-specific boards use the synced per-day ledger (YYYY-MM-DD), not lifetime totals.
 app.get('/api/leaderboard/window', async (req, res) => {
   const period = req.query.period === '3days' ? '3days' : req.query.period === 'today' ? 'today' : '';
-  const dateKey = typeof req.query.date === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(req.query.date) ? req.query.date : '';
+  const dateKey = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : '';
   if (!period || !dateKey) return res.status(400).json({ error: 'A valid period and local date are required.' });
 
   const endDate = new Date(dateKey + 'T12:00:00Z');

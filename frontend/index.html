@@ -613,6 +613,18 @@
           </div>
         </div>
 
+        <!-- Bottom 19-Slot Cycle Tracker Bar with Subtle Set Group Distinction & Subject Icons -->
+        <div class="w-full pt-2">
+          <div
+            id="cycleTrackerPill"
+            title="Cycle progress · Completed focus blocks show subject symbols"
+            style="background-color: var(--pill-bg); border-color: var(--pill-border);"
+            class="w-full rounded-full px-2.5 py-2 flex items-center justify-between gap-0.5 overflow-x-auto no-scrollbar border transition-colors duration-400"
+          >
+            <!-- Grouped milestone clusters rendered via JS -->
+          </div>
+        </div>
+
       </div>
     </section>
   </main>
@@ -1721,6 +1733,7 @@
     const prayerEnabledToggle = document.getElementById('prayerEnabledToggle');
     const autoStartToggle = document.getElementById('autoStartToggle');
     const soundToggle = document.getElementById('soundToggle');
+    const cycleTrackerPill = document.getElementById('cycleTrackerPill');
     const testSoundBtn = document.getElementById('testSoundBtn');
     const manualStudyHoursInput = document.getElementById('manualStudyHoursInput');
     const manualStudyMinutesInput = document.getElementById('manualStudyMinutesInput');
@@ -2178,6 +2191,63 @@
       }
     }
 
+    function renderCycleTracker() {
+      const onBreak = isBreakMode();
+      cycleTrackerPill.innerHTML = '';
+
+      CYCLE_GROUPS.forEach((group, groupIndex) => {
+        const clusterEl = document.createElement('div');
+        clusterEl.className = `flex items-center gap-1 px-1.5 py-0.5 rounded-full transition-colors ${
+          groupIndex < CYCLE_GROUPS.length - 1
+            ? 'border-r border-white/[0.06] pr-2 mr-0.5'
+            : ''
+        }`;
+
+        group.forEach(({ idx, type }) => {
+          const isCurrent = idx === state.currentStepIndex;
+          const isCompleted = idx < state.currentStepIndex;
+          const completedSubjectId = state.slotSubjects[idx];
+          const span = document.createElement('span');
+          span.className = 'w-3.5 h-3.5 sm:w-4 sm:h-4 flex items-center justify-center transition-all duration-300';
+
+          if (type === 'focus') {
+            if (isCompleted && completedSubjectId) {
+              const subj = getSubjectMeta(completedSubjectId);
+              span.innerHTML = subj.svg;
+              span.style.color = subj.color;
+              span.title = `Completed: ${subj.name}`;
+              span.classList.add('drop-shadow-[0_0_6px_rgba(255,255,255,0.22)]');
+            } else {
+              const generalSubj = getSubjectMeta('general');
+              span.innerHTML = generalSubj.svg;
+              if (isCurrent) {
+                span.className += onBreak
+                  ? ' text-blue-400 scale-110'
+                  : ' text-[#19d4f7] drop-shadow-[0_0_8px_rgba(25,212,247,0.85)] scale-110';
+              } else if (isCompleted) {
+                span.className += onBreak ? ' text-blue-400/55' : ' text-[#19d4f7]/75';
+              } else {
+                span.className += onBreak ? ' text-[#182640]' : ' text-[#19566a]';
+              }
+            }
+          } else {
+            span.innerHTML = getBreakIconSVG(type);
+            if (isCurrent) {
+              span.className += onBreak
+                ? ' text-blue-400 drop-shadow-[0_0_7px_rgba(96,165,250,0.65)] scale-110'
+                : ' text-[#19d4f7] scale-110';
+            } else if (isCompleted) {
+              span.className += onBreak ? ' text-blue-400/55' : ' text-[#19d4f7]/75';
+            } else {
+              span.className += onBreak ? ' text-blue-400/20' : ' text-[#19566a]';
+            }
+          }
+          clusterEl.appendChild(span);
+        });
+        cycleTrackerPill.appendChild(clusterEl);
+      });
+    }
+
     function applyCurrentStepMode({ preserveRemaining = false } = {}) {
       totalDurationSeconds = getStepDurationSeconds(state.currentStepIndex);
       remainingSeconds = preserveRemaining && typeof state.timerRemainingSeconds === 'number' && Number.isFinite(state.timerRemainingSeconds)
@@ -2188,6 +2258,7 @@
       clearInterval(timerInterval);
       timerInterval = null;
       applyThemeForMode();
+      renderCycleTracker();
       updateTimerUI();
       saveState();
     }

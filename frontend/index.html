@@ -2432,9 +2432,12 @@
 
       if (completedType === 'focus') {
         const elapsedSeconds = Math.max(0, totalDurationSeconds - remainingSeconds);
-        // Fast-forward means "mark this whole focus block complete", including
-        // time studied away from the browser. Always credit the configured block.
-        const minsToRecord = state.focusMinutes;
+        // Fast-forward still completes and advances the current milestone, but
+        // only the time actually counted by the timer is credited as study time.
+        // A naturally completed focus block continues to receive its full duration.
+        const minsToRecord = isFastForward
+          ? Number((elapsedSeconds / 60).toFixed(2))
+          : state.focusMinutes;
 
         const subjMeta = getSubjectMeta(state.activeSubject);
         recordFocusSession(minsToRecord, completedSlotIdx);

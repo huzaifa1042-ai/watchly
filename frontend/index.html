@@ -2219,8 +2219,6 @@
       cycleTrackerPill.style.gridTemplateColumns = `repeat(${totalSlots}, minmax(0, 1fr))`;
       cycleTrackerPill.style.alignItems = 'center';
       cycleTrackerPill.style.gap = '2px';
-      const cellSize = Math.max(7, Math.min(18, Math.floor((cycleTrackerPill.clientWidth - 24) / totalSlots * 0.78)));
-
       CYCLE_GROUPS.forEach((group, groupIndex) => {
         group.forEach(({ idx, type }) => {
           const isCurrent = idx === state.currentStepIndex;
@@ -2228,8 +2226,10 @@
           const completedSubjectId = state.slotSubjects[idx];
           const span = document.createElement('span');
           span.className = 'flex items-center justify-center justify-self-center transition-all duration-300';
-          span.style.width = cellSize + 'px';
-          span.style.height = cellSize + 'px';
+          span.style.width = '100%';
+          span.style.maxWidth = '18px';
+          span.style.aspectRatio = '1 / 1';
+          span.style.height = 'auto';
           span.style.minWidth = '0';
           // Subtle divider after each four-focus group, without consuming a slot.
           if (type === 'long' && groupIndex < CYCLE_GROUPS.length - 1) {

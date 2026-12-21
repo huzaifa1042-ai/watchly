@@ -613,13 +613,13 @@
           </div>
         </div>
 
-        <!-- Bottom 19-Slot Cycle Tracker Bar with Subtle Set Group Distinction & Subject Icons -->
+        <!-- Adaptive Set-Goal Cycle Tracker -->
         <div class="w-full pt-2">
           <div
             id="cycleTrackerPill"
             title="Cycle progress · Completed focus blocks show subject symbols"
             style="background-color: var(--pill-bg); border-color: var(--pill-border);"
-            class="w-full rounded-full px-2.5 py-2 flex items-center justify-between gap-0.5 overflow-x-auto no-scrollbar border transition-colors duration-400"
+            class="w-full rounded-full px-2.5 py-2 overflow-hidden border transition-colors duration-400"
           >
             <!-- Grouped milestone clusters rendered via JS -->
           </div>
@@ -870,7 +870,7 @@
           </div>
           <div class="bg-[#0b131e] p-2.5 rounded-2xl border border-slate-800/90" title="Number of focus sessions in 1 target set before the Congratulations summary">
             <label for="targetSetInput" class="block text-[10px] font-medium text-slate-400 mb-1">Set Goal</label>
-            <input id="targetSetInput" type="number" min="1" max="10" value="4" class="w-full bg-transparent text-lg font-bold text-teal-300 focus:outline-none" />
+            <input id="targetSetInput" type="number" min="4" max="20" value="4" class="w-full bg-transparent text-lg font-bold text-teal-300 focus:outline-none" />
           </div>
         </div>
       </div>
@@ -1653,15 +1653,33 @@
       }
     }
 
-    // 19-slot sequence grouped into 4 Pomodoro sets + final focus
-    const CYCLE_GROUPS = [
-      [ { idx: 0, type: 'focus' }, { idx: 1, type: 'short' }, { idx: 2, type: 'focus' }, { idx: 3, type: 'short' } ],
-      [ { idx: 4, type: 'focus' }, { idx: 5, type: 'short' }, { idx: 6, type: 'focus' }, { idx: 7, type: 'long' } ],
-      [ { idx: 8, type: 'focus' }, { idx: 9, type: 'short' }, { idx: 10, type: 'focus' }, { idx: 11, type: 'short' } ],
-      [ { idx: 12, type: 'focus' }, { idx: 13, type: 'short' }, { idx: 14, type: 'focus' }, { idx: 15, type: 'long' } ],
-      [ { idx: 16, type: 'focus' }, { idx: 17, type: 'short' }, { idx: 18, type: 'focus' } ]
-    ];
-    const CYCLE_SEQUENCE = CYCLE_GROUPS.flat().map(item => item.type);
+    // Build the cycle from the selected Set Goal. A long break follows every
+    // fourth focus session; all other non-final focus sessions are followed by
+    // a short break. The final focus session ends the cycle without an extra break.
+    const MIN_SET_GOAL = 4;
+    const MAX_SET_GOAL = 20;
+    function getTargetFocusCount() {
+      const requested = Number.parseInt(state.targetSetFocusCount, 10);
+      return Math.max(MIN_SET_GOAL, Math.min(MAX_SET_GOAL, Number.isFinite(requested) ? requested : MIN_SET_GOAL));
+    }
+    function buildCycleGroups(focusCount) {
+      const groups = [];
+      let slotIndex = 0;
+      for (let groupStart = 0; groupStart < focusCount; groupStart += 4) {
+        const group = [];
+        const groupEnd = Math.min(focusCount, groupStart + 4);
+        for (let focusNumber = groupStart + 1; focusNumber <= groupEnd; focusNumber++) {
+          group.push({ idx: slotIndex++, type: 'focus' });
+          if (focusNumber < focusCount) {
+            group.push({ idx: slotIndex++, type: focusNumber % 4 === 0 ? 'long' : 'short' });
+          }
+        }
+        groups.push(group);
+      }
+      return groups;
+    }
+    let CYCLE_GROUPS = buildCycleGroups(getTargetFocusCount());
+    let CYCLE_SEQUENCE = CYCLE_GROUPS.flat().map(item => item.type);
 
     // A page reload must never count time spent with the browser closed as study time.
     // Convert any persisted running segment into a recovered pause before the timer starts.
@@ -2193,22 +2211,31 @@
 
     function renderCycleTracker() {
       const onBreak = isBreakMode();
+      const totalSlots = Math.max(1, CYCLE_SEQUENCE.length);
       cycleTrackerPill.innerHTML = '';
+      // A fixed grid keeps the tracker pill's outer dimensions unchanged for
+      // every goal while distributing all slots evenly without horizontal overflow.
+      cycleTrackerPill.style.display = 'grid';
+      cycleTrackerPill.style.gridTemplateColumns = `repeat(${totalSlots}, minmax(0, 1fr))`;
+      cycleTrackerPill.style.alignItems = 'center';
+      cycleTrackerPill.style.gap = '2px';
+      const cellSize = Math.max(7, Math.min(18, Math.floor((cycleTrackerPill.clientWidth - 24) / totalSlots * 0.78)));
 
       CYCLE_GROUPS.forEach((group, groupIndex) => {
-        const clusterEl = document.createElement('div');
-        clusterEl.className = `flex items-center gap-1 px-1.5 py-0.5 rounded-full transition-colors ${
-          groupIndex < CYCLE_GROUPS.length - 1
-            ? 'border-r border-white/[0.06] pr-2 mr-0.5'
-            : ''
-        }`;
-
         group.forEach(({ idx, type }) => {
           const isCurrent = idx === state.currentStepIndex;
           const isCompleted = idx < state.currentStepIndex;
           const completedSubjectId = state.slotSubjects[idx];
           const span = document.createElement('span');
-          span.className = 'w-3.5 h-3.5 sm:w-4 sm:h-4 flex items-center justify-center transition-all duration-300';
+          span.className = 'flex items-center justify-center justify-self-center transition-all duration-300';
+          span.style.width = cellSize + 'px';
+          span.style.height = cellSize + 'px';
+          span.style.minWidth = '0';
+          // Subtle divider after each four-focus group, without consuming a slot.
+          if (type === 'long' && groupIndex < CYCLE_GROUPS.length - 1) {
+            span.style.borderRight = '1px solid rgba(255,255,255,0.16)';
+            span.style.paddingRight = '2px';
+          }
 
           if (type === 'focus') {
             if (isCompleted && completedSubjectId) {
@@ -2242,9 +2269,10 @@
               span.className += onBreak ? ' text-blue-400/20' : ' text-[#19566a]';
             }
           }
-          clusterEl.appendChild(span);
+          const icon = span.querySelector('svg');
+          if (icon) { icon.style.width = '100%'; icon.style.height = '100%'; }
+          cycleTrackerPill.appendChild(span);
         });
-        cycleTrackerPill.appendChild(clusterEl);
       });
     }
 
@@ -3319,7 +3347,16 @@
       state.focusMinutes = Math.max(1, Math.min(240, parseInt(focusDurationInput.value, 10) || 60));
       state.shortBreakMinutes = Math.max(1, Math.min(60, parseInt(shortBreakInput.value, 10) || 5));
       state.longBreakMinutes = Math.max(1, Math.min(90, parseInt(longBreakInput.value, 10) || 15));
-      state.targetSetFocusCount = Math.max(1, Math.min(10, parseInt(targetSetInput.value, 10) || 4));
+      state.targetSetFocusCount = Math.max(MIN_SET_GOAL, Math.min(MAX_SET_GOAL, parseInt(targetSetInput.value, 10) || MIN_SET_GOAL));
+      targetSetInput.value = state.targetSetFocusCount;
+      CYCLE_GROUPS = buildCycleGroups(getTargetFocusCount());
+      CYCLE_SEQUENCE = CYCLE_GROUPS.flat().map(item => item.type);
+      // Keep the current position if it still exists; otherwise restart at the
+      // first focus slot. Existing completed subject tags remain indexed safely.
+      if (state.currentStepIndex >= CYCLE_SEQUENCE.length) {
+        state.currentStepIndex = 0;
+        state.slotSubjects = {};
+      }
 
       state.prayersEnabled = prayerEnabledToggle.checked;
       state.prayerTimes = {

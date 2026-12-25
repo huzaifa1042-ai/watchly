@@ -3375,6 +3375,11 @@
         removedXp += xpTake;
         remainingToRemove -= take;
 
+        // Adjust the daily bucket for the original manual log date, not necessarily today.
+        const entryDate = new Date(Date.parse(entry.endedAt) || Date.now());
+        const entryDayKey = toDateKey(entryDate);
+        state.dailyMinutes[entryDayKey] = Math.max(0, Number((Number(state.dailyMinutes[entryDayKey] || 0) - take).toFixed(2)));
+
         // Keep the corresponding manual-study event aligned with the adjusted history entry.
         const event = (state.sessionEvents || []).find(item =>
           item && item.manual === true &&
@@ -3392,9 +3397,6 @@
       });
 
       state.sessionHistory = history.filter(entry => !(entry && entry.manual && entry.subjectId === subjectId && Number(entry.minutes) <= 0));
-      const todayKey = toDateKey(new Date());
-      // Manual logging originally adds to today's daily bucket, so remove from today's total.
-      state.dailyMinutes[todayKey] = Math.max(0, Number((Number(state.dailyMinutes[todayKey] || 0) - removedMinutes).toFixed(2)));
       state.totalSubjectMinutes[subjectId] = Math.max(0, Number((Number(state.totalSubjectMinutes[subjectId] || 0) - removedMinutes).toFixed(2)));
       state.setMinutesAccumulated = Math.max(0, Number((Number(state.setMinutesAccumulated || 0) - removedMinutes).toFixed(2)));
       state.setSubjectMinutes[subjectId] = Math.max(0, Number((Number(state.setSubjectMinutes[subjectId] || 0) - removedMinutes).toFixed(2)));

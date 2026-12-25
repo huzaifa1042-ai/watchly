@@ -890,6 +890,8 @@
           </label>
         </div>
         <button id="addManualStudyTimeBtn" type="button" class="w-full mt-2 rounded-xl bg-violet-500/15 border border-violet-400/25 px-3 py-2.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 transition">Add Study Time</button>
+        <button id="subtractManualStudyTimeBtn" type="button" class="w-full mt-2 rounded-xl bg-rose-500/10 border border-rose-400/25 px-3 py-2.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition">Subtract Mistakenly Added Time</button>
+        <p class="text-[10px] text-slate-500 mt-1">Subtracts only manually added time from the selected subject, starting with its newest manual entries. Timer sessions are untouched.</p>
         <p id="manualStudyTimeStatus" role="status" aria-live="polite" class="text-[10px] text-slate-400 mt-2"></p>
       </div>
 
@@ -1756,6 +1758,7 @@
     const manualStudyHoursInput = document.getElementById('manualStudyHoursInput');
     const manualStudyMinutesInput = document.getElementById('manualStudyMinutesInput');
     const addManualStudyTimeBtn = document.getElementById('addManualStudyTimeBtn');
+    const subtractManualStudyTimeBtn = document.getElementById('subtractManualStudyTimeBtn');
     const manualStudyTimeStatus = document.getElementById('manualStudyTimeStatus');
 
     const statsModal = document.getElementById('statsModal');
@@ -3330,6 +3333,90 @@
         body: 'Your daily total, subject breakdown, reports and study progression have been updated.',
         duration: 3500
       });
+    });
+
+    subtractManualStudyTimeBtn.addEventListener('click', () => {
+      const hours = Math.max(0, Math.min(24, parseInt(manualStudyHoursInput.value, 10) || 0));
+      const minutes = Math.max(0, Math.min(59, parseInt(manualStudyMinutesInput.value, 10) || 0));
+      let remainingToRemove = hours * 60 + minutes;
+      if (remainingToRemove <= 0) {
+        manualStudyTimeStatus.textContent = 'Enter at least 1 minute to subtract.';
+        manualStudyTimeStatus.className = 'text-[10px] text-amber-300 mt-2';
+        return;
+      }
+
+      const subjectId = selectedModalSubject || state.activeSubject || 'general';
+      const subjectMeta = getSubjectMeta(subjectId);
+      const history = Array.isArray(state.sessionHistory) ? state.sessionHistory : [];
+      const manualEntries = history
+        .filter(entry => entry && entry.manual && entry.subjectId === subjectId && Number(entry.minutes) > 0)
+        .sort((a, b) => (Date.parse(b.endedAt) || 0) - (Date.parse(a.endedAt) || 0));
+
+      const availableMinutes = manualEntries.reduce((sum, entry) => sum + Math.max(0, Number(entry.minutes) || 0), 0);
+      const removeTotal = Math.min(remainingToRemove, availableMinutes);
+      if (removeTotal <= 0) {
+        manualStudyTimeStatus.textContent = 'No manually added study time is available to subtract for ' + subjectMeta.name + '. Timer-recorded sessions are protected.';
+        manualStudyTimeStatus.className = 'text-[10px] text-amber-300 mt-2';
+        return;
+      }
+
+      let removedMinutes = 0;
+      let removedXp = 0;
+      manualEntries.forEach(entry => {
+        if (remainingToRemove <= 0) return;
+        const entryMinutes = Math.max(0, Number(entry.minutes) || 0);
+        const take = Math.min(entryMinutes, remainingToRemove);
+        const oldXp = Math.max(0, Number(entry.xp) || 0);
+        const xpTake = take >= entryMinutes ? oldXp : Math.round(oldXp * take / entryMinutes);
+        entry.minutes = Number((entryMinutes - take).toFixed(2));
+        entry.xp = Math.max(0, oldXp - xpTake);
+        entry.targetMinutes = Math.max(0, Number(entry.targetMinutes || entryMinutes) - take);
+        removedMinutes += take;
+        removedXp += xpTake;
+        remainingToRemove -= take;
+
+        // Keep the corresponding manual-study event aligned with the adjusted history entry.
+        const event = (state.sessionEvents || []).find(item =>
+          item && item.manual === true &&
+          item.subjectId === subjectId &&
+          item.startedAt === entry.startedAt &&
+          item.endedAt === entry.endedAt &&
+          Math.abs((Number(item.minutes) || 0) - entryMinutes) < 0.01
+        );
+        if (event) {
+          event.minutes = entry.minutes;
+          event.xp = entry.xp;
+          event.targetMinutes = entry.targetMinutes;
+          event.corrected = true;
+        }
+      });
+
+      state.sessionHistory = history.filter(entry => !(entry && entry.manual && entry.subjectId === subjectId && Number(entry.minutes) <= 0));
+      const todayKey = toDateKey(new Date());
+      // Manual logging originally adds to today's daily bucket, so remove from today's total.
+      state.dailyMinutes[todayKey] = Math.max(0, Number((Number(state.dailyMinutes[todayKey] || 0) - removedMinutes).toFixed(2)));
+      state.totalSubjectMinutes[subjectId] = Math.max(0, Number((Number(state.totalSubjectMinutes[subjectId] || 0) - removedMinutes).toFixed(2)));
+      state.setMinutesAccumulated = Math.max(0, Number((Number(state.setMinutesAccumulated || 0) - removedMinutes).toFixed(2)));
+      state.setSubjectMinutes[subjectId] = Math.max(0, Number((Number(state.setSubjectMinutes[subjectId] || 0) - removedMinutes).toFixed(2)));
+      state.studyXp = Math.max(0, Number(state.studyXp || 0) - removedXp);
+      appendSessionEvent('manual_study_removed', {
+        subjectId, minutes: removedMinutes, xp: removedXp,
+        requestedMinutes: hours * 60 + minutes, manual: true
+      });
+      saveState();
+      updateForestBadge();
+      manualStudyHoursInput.value = '0';
+      manualStudyMinutesInput.value = '0';
+      manualStudyTimeStatus.textContent = subjectMeta.name + ' · ' + removedMinutes + ' min removed from manual study logs and totals.' +
+        (remainingToRemove > 0 ? ' Only ' + availableMinutes + ' manually logged minutes were available.' : '');
+      manualStudyTimeStatus.className = 'text-[10px] text-rose-300 mt-2';
+      showFloatingBanner({
+        tag: subjectMeta.name + ' · −' + removedMinutes + 'm Adjusted',
+        title: 'Manual Study Time Corrected',
+        body: 'Manual entries were reduced; timer-recorded sessions were left unchanged.',
+        duration: 3500
+      });
+      setTimeout(() => runAutomaticSyncIfDue(true), 1500);
     });
 
     resetCycleBtn.addEventListener('click', () => {

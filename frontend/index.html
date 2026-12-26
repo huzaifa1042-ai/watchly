@@ -5141,6 +5141,11 @@
     updateForestBadge();
     updateDigitalClock();
     setInterval(updateDigitalClock, 1000);
+    // Keep the hourly screen-time view current while Command Centre or the report is open.
+    setInterval(() => {
+      if (isForestViewOpen) renderHourlyTracker(toDateKey(new Date()), 'ccHourlyTracker', 'ccHourlySummary');
+      if (studyReportModal && !studyReportModal.classList.contains('hidden')) renderStudyReport();
+    }, 60000);
     applyCurrentStepMode({ preserveRemaining: true });
   </script>
 </body>

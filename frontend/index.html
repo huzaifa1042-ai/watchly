@@ -314,11 +314,12 @@
     /* Compact heatmaps; let the document, not an inner panel, own scrolling. */
     #ccMonthlyCalendar{width:100%;max-width:100%;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
     #ccMonthlyCalendar>*{min-width:0;min-height:34px;height:34px}
-    #ccWeeklyHeatmap{width:100%;max-width:100%;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:auto;gap:5px}
-    #ccWeeklyHeatmap>*{width:100%;height:auto;aspect-ratio:1;min-width:0}
     #heatmapGrid{gap:4px!important}
     #heatmapGrid>*{width:12px;height:12px}
-    @media(max-width:560px){#ccMonthlyCalendar>*{min-height:30px;height:30px}#ccWeeklyHeatmap{gap:3px}}
+    .cc-hour-tile{min-width:0;border:1px solid rgba(148,163,184,.12);background:rgba(2,8,16,.42);border-radius:12px;padding:9px}
+    .cc-hour-track{height:5px;border-radius:999px;background:rgba(100,116,139,.22);overflow:hidden;margin-top:7px}
+    .cc-hour-study{height:100%;border-radius:999px;background:linear-gradient(90deg,#0891b2,#67e8f9)}
+    @media(max-width:560px){#ccMonthlyCalendar>*{min-height:30px;height:30px}}
     
     /* GLOBAL ORDER — military-inspired competitive podium */
     #cc-leaderboard{position:relative;isolation:isolate;background-image:radial-gradient(ellipse at 82% 18%,rgba(34,211,238,.10),transparent 38%),linear-gradient(110deg,rgba(5,13,23,.98) 0%,rgba(7,17,29,.96) 58%,rgba(7,17,29,.82) 100%);border-color:rgba(91,190,220,.22)}
@@ -759,9 +760,10 @@
             <p id="ccMonthInsight" class="text-[10px] text-slate-400 mt-3">Your monthly study rhythm will appear here.</p>
           </div>
           <div class="min-w-0 rounded-2xl bg-black/20 border border-white/[.06] p-3">
-            <div class="flex items-center min-h-[34px] mb-3"><div class="text-[10px] uppercase tracking-wider text-cyan-300">12-week activity heatmap</div></div>
-            <div id="ccWeeklyHeatmap" class="grid grid-cols-12 gap-1"></div>
-            <p class="text-[9px] text-slate-500 mt-2">Each column represents one week. Brighter days mean more focused study time.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 min-h-[34px] mb-2"><div><div class="text-[10px] uppercase tracking-wider text-cyan-300">Today · Hour by hour</div><div class="text-[9px] text-slate-500 mt-0.5">Study time vs untracked time</div></div><span class="text-[9px] text-slate-500">LIVE DAY VIEW</span></div>
+            <p id="ccHourlySummary" class="text-[10px] text-slate-300 mb-3">Your hourly study pattern will appear here.</p>
+            <div id="ccHourlyTracker" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <p class="text-[9px] text-slate-500 mt-3">Untracked time is time not recorded as study; it may include breaks, rest or other activities—not automatically wasted time.</p>
           </div>
         </div>
         <div class="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Subject study hours</div><div id="ccSubjectProgress" class="space-y-2"><p class="text-[10px] text-slate-500">Subject breakdown will appear as study time is logged.</p></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-4">
@@ -1200,18 +1202,25 @@
         <div><div class="text-[10px] font-mono-tech tracking-[.2em] text-amber-200">WATCHLY // DAILY OPERATIONS LOG</div><h2 class="text-xl sm:text-2xl font-bold mt-1">Study Report & Journal</h2><p class="text-xs text-slate-400 mt-1">A chronological record of focus sessions, breaks and personal activity notes.</p></div>
         <button id="closeStudyReportBtn" class="rounded-full border border-white/15 px-3 py-1.5 text-xs text-slate-300">Close ✕</button>
       </div>
-      <div class="flex flex-wrap items-end gap-3 mb-4">
-        <label class="text-[10px] text-slate-400">Report date<input id="reportDateInput" type="date" class="block mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-3 py-2 text-xs text-white"/></label>
-        <div class="rounded-xl bg-white/[.04] px-4 py-2"><div class="text-[9px] text-slate-500">FOCUSED STUDY</div><strong id="reportTotalHours" class="text-lg text-cyan-200">0.0 h</strong></div>
-        <div class="rounded-xl bg-white/[.04] px-4 py-2"><div class="text-[9px] text-slate-500">SESSIONS</div><strong id="reportSessionCount" class="text-lg text-white">0</strong></div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4">
+        <label class="text-[10px] text-slate-400 col-span-2 sm:col-span-1">Report date<input id="reportDateInput" type="date" class="block w-full mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-3 py-2 text-xs text-white"/></label>
+        <div class="rounded-xl bg-white/[.04] px-3 py-2"><div class="text-[9px] text-slate-500">FOCUSED STUDY</div><strong id="reportTotalHours" class="text-lg text-cyan-200">0.0 h</strong></div>
+        <div class="rounded-xl bg-white/[.04] px-3 py-2"><div class="text-[9px] text-slate-500">SESSIONS</div><strong id="reportSessionCount" class="text-lg text-white">0</strong></div>
+        <div class="rounded-xl bg-white/[.04] px-3 py-2"><div class="text-[9px] text-slate-500">UNTRACKED</div><strong id="reportUntrackedTime" class="text-lg text-amber-200">—</strong></div>
+        <div class="rounded-xl bg-white/[.04] px-3 py-2"><div class="text-[9px] text-slate-500">LONGEST SESSION</div><strong id="reportLongestSession" class="text-lg text-white">—</strong></div>
+      </div>
+      <div class="rounded-2xl border border-cyan-400/15 bg-cyan-400/[.025] p-3 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1"><div class="text-[10px] font-mono-tech text-cyan-200 tracking-wider">HOUR-BY-HOUR BREAKDOWN</div><span id="reportPeakHour" class="text-[9px] text-cyan-200">Peak study hour: —</span></div>
+        <p class="text-[9px] text-slate-500 mb-3">Shows the time from your first recorded study activity to the end of the day (or now for today). Untracked time is not automatically wasted time.</p>
+        <div id="studyReportHourly" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"></div>
       </div>
       <div class="rounded-2xl border border-white/[.07] bg-white/[.02] p-3 mb-4">
-        <div class="text-[10px] font-mono-tech text-amber-200 tracking-wider mb-2">DAILY ACTIVITY ROLL</div>
+        <div class="text-[10px] font-mono-tech text-amber-200 tracking-wider mb-2">FOCUS SESSIONS & TIME GAPS</div>
         <div id="studyReportTimeline" class="space-y-2 text-xs"><p class="text-slate-500">No sessions recorded for this date.</p></div>
       </div>
       <div class="rounded-2xl border border-cyan-400/15 bg-cyan-400/[.03] p-3">
-        <div class="text-[10px] font-mono-tech text-cyan-200 tracking-wider mb-2">ABSENCE / LONG BREAK EXPLANATION</div>
-        <p class="text-[10px] text-slate-400 mb-3">If you were away for a long period, record what you were doing. This is for your own accountability, not an automatic penalty.</p>
+        <div class="text-[10px] font-mono-tech text-cyan-200 tracking-wider mb-2">EXPLAIN TIME AWAY</div>
+        <p class="text-[10px] text-slate-400 mb-3">Add context to an untracked gap—such as meals, classes, prayer, rest or distractions. This is a personal record, not a penalty.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
           <label class="text-[10px] text-slate-400">From<input id="absenceFromInput" type="datetime-local" class="block w-full mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-2 py-2 text-xs text-white"/></label>
           <label class="text-[10px] text-slate-400">To<input id="absenceToInput" type="datetime-local" class="block w-full mt-1 rounded-lg bg-[#101d2b] border border-white/10 px-2 py-2 text-xs text-white"/></label>
@@ -2718,6 +2727,177 @@
       radarHost.innerHTML='<svg viewBox="0 0 284 150" aria-hidden="true">'+rings+axes+'<polygon points="'+data+'" fill="#22d3ee" fill-opacity=".16" stroke="#f2c66d" stroke-width="2" stroke-linejoin="round"/>'+subjects.map((subject,i)=>{const [x,y]=point(i,values[i]/maxValue);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.8" fill="#f2c66d"><title>'+subject.name+': '+Math.round(values[i]/60)+' hours</title></circle>';}).join('')+'</svg>';
     }
 
+    function getStudyIntervalsForDate(dateKey) {
+      const parts = String(dateKey || '').split('-').map(Number);
+      if (parts.length !== 3 || parts.some(value => !Number.isFinite(value) || value <= 0)) return [];
+      const dayStart = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      const dayEnd = dayStart + 86400000;
+      const now = Date.now();
+      const intervals = [];
+      const addInterval = (start, end, source) => {
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+        const clippedStart = Math.max(dayStart, start);
+        const clippedEnd = Math.min(dayEnd, end);
+        if (clippedEnd > clippedStart) intervals.push({ start: clippedStart, end: clippedEnd, source });
+      };
+      const eventGroups = new Map();
+      (state.sessionEvents || []).forEach(event => {
+        if (!event || !event.sessionId) return;
+        const key = String(event.sessionId);
+        if (!eventGroups.has(key)) eventGroups.set(key, []);
+        eventGroups.get(key).push(event);
+      });
+      const intervalsFromEvents = (events, includeOpen) => {
+        const segments = [];
+        let activeStart = null;
+        (events || []).slice().sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).forEach(event => {
+          const time = Date.parse(event.at || '');
+          if (!Number.isFinite(time)) return;
+          if (event.type === 'started' || event.type === 'resumed') {
+            if (activeStart === null) activeStart = time;
+          } else if (['paused', 'interrupted', 'completed', 'recovered_pause'].includes(event.type)) {
+            if (activeStart !== null && time > activeStart) segments.push([activeStart, time]);
+            activeStart = null;
+          }
+        });
+        if (includeOpen && activeStart !== null && now > activeStart) segments.push([activeStart, now]);
+        return segments;
+      };
+
+      (state.sessionHistory || []).forEach(item => {
+        if (!item || !item.startedAt || !item.endedAt || Number(item.minutes) <= 0) return;
+        const start = Date.parse(item.startedAt);
+        const end = Date.parse(item.endedAt);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+        if (item.manual) {
+          const activeMs = Math.min(end - start, Math.max(0, Number(item.minutes) || 0) * 60000);
+          addInterval(end - activeMs, end, 'manual');
+          return;
+        }
+        const segments = intervalsFromEvents(eventGroups.get(String(item.id)) || [], false);
+        if (segments.length) {
+          segments.forEach(segment => addInterval(segment[0], segment[1], 'timer'));
+        } else {
+          // Older sessions may predate the detailed event ledger. Use their credited
+          // duration at the end of the recorded span, excluding any unlogged pause gap.
+          const activeMs = Math.min(end - start, Math.max(0, Number(item.minutes) || 0) * 60000);
+          addInterval(end - activeMs, end, 'legacy');
+        }
+      });
+
+      // Include the current unfinished focus session without counting paused time.
+      if (state.activeSessionId) {
+        const activeEvents = intervalsFromEvents(eventGroups.get(String(state.activeSessionId)) || [], !!state.activeSessionRunStartedAt);
+        activeEvents.forEach(segment => addInterval(segment[0], segment[1], 'live'));
+        if (!activeEvents.length && state.activeSessionRunStartedAt) {
+          addInterval(Date.parse(state.activeSessionRunStartedAt), now, 'live');
+        }
+      }
+
+      intervals.sort((a, b) => a.start - b.start || a.end - b.end);
+      const merged = [];
+      intervals.forEach(interval => {
+        const previous = merged[merged.length - 1];
+        if (previous && interval.start <= previous.end) previous.end = Math.max(previous.end, interval.end);
+        else merged.push({ ...interval });
+      });
+      return merged;
+    }
+
+    function formatStudyMinutes(minutes) {
+      const total = Math.max(0, Math.round(Number(minutes) || 0));
+      const hours = Math.floor(total / 60);
+      const mins = total % 60;
+      return hours ? hours + 'h ' + String(mins).padStart(2, '0') + 'm' : mins + 'm';
+    }
+
+    function getHourlyStudySummary(dateKey) {
+      const intervals = getStudyIntervalsForDate(dateKey);
+      if (!intervals.length) return { rows: [], studyMinutes: 0, untrackedMinutes: 0, elapsedMinutes: 0, firstAt: null, lastAt: null, peakHour: null };
+      const parts = dateKey.split('-').map(Number);
+      const dayStart = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      const dayEnd = dayStart + 86400000;
+      const now = Date.now();
+      const isToday = dateKey === toDateKey(new Date(now));
+      const firstAt = Math.max(dayStart, Math.min(...intervals.map(item => item.start)));
+      const lastRecordedAt = Math.max(...intervals.map(item => item.end));
+      const lastAt = Math.min(dayEnd, isToday ? now : lastRecordedAt);
+      if (lastAt <= firstAt) return { rows: [], studyMinutes: 0, untrackedMinutes: 0, elapsedMinutes: 0, firstAt, lastAt, peakHour: null };
+      const rows = [];
+      for (let hourStart = new Date(firstAt).setMinutes(0, 0, 0); hourStart < lastAt; hourStart += 3600000) {
+        const hourEnd = Math.min(hourStart + 3600000, dayEnd, lastAt);
+        const elapsedMs = Math.max(0, hourEnd - Math.max(hourStart, firstAt));
+        const studiedMs = intervals.reduce((sum, item) => sum + Math.max(0, Math.min(item.end, hourEnd) - Math.max(item.start, hourStart)), 0);
+        const elapsedMinutes = elapsedMs / 60000;
+        const studyMinutes = Math.min(elapsedMinutes, studiedMs / 60000);
+        const startLabel = new Date(hourStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const endLabel = new Date(hourStart + 3600000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        rows.push({
+          start: hourStart,
+          label: startLabel + '–' + endLabel,
+          studyMinutes,
+          elapsedMinutes,
+          untrackedMinutes: Math.max(0, elapsedMinutes - studyMinutes)
+        });
+      }
+      const studyMinutes = rows.reduce((sum, row) => sum + row.studyMinutes, 0);
+      const elapsedMinutes = rows.reduce((sum, row) => sum + row.elapsedMinutes, 0);
+      const peak = rows.reduce((best, row) => row.studyMinutes > (best?.studyMinutes || 0) ? row : best, null);
+      return { rows, studyMinutes, elapsedMinutes, untrackedMinutes: Math.max(0, elapsedMinutes - studyMinutes), firstAt, lastAt, peakHour: peak && peak.studyMinutes > 0 ? peak : null };
+    }
+
+    function renderHourlyTracker(dateKey, hostId, summaryId) {
+      const host = document.getElementById(hostId);
+      const summaryHost = summaryId ? document.getElementById(summaryId) : null;
+      if (!host) return getHourlyStudySummary(dateKey);
+      const summary = getHourlyStudySummary(dateKey);
+      host.innerHTML = '';
+      if (!summary.rows.length) {
+        const empty = document.createElement('p');
+        empty.className = 'col-span-full text-[10px] text-slate-500';
+        empty.textContent = 'No recorded study activity for this date yet.';
+        host.appendChild(empty);
+      } else {
+        summary.rows.forEach(row => {
+          const tile = document.createElement('div');
+          tile.className = 'cc-hour-tile';
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between gap-1';
+          const hour = document.createElement('span');
+          hour.className = 'text-[9px] font-mono-tech text-slate-300 whitespace-nowrap';
+          hour.textContent = row.label;
+          const studied = document.createElement('span');
+          studied.className = 'text-[9px] font-semibold text-cyan-200 whitespace-nowrap';
+          studied.textContent = formatStudyMinutes(row.studyMinutes);
+          top.append(hour, studied);
+          const details = document.createElement('div');
+          details.className = 'flex items-center justify-between gap-1 mt-1 text-[8px]';
+          const studyLabel = document.createElement('span');
+          studyLabel.className = 'text-cyan-200/90';
+          studyLabel.textContent = 'Study';
+          const untrackedLabel = document.createElement('span');
+          untrackedLabel.className = 'text-amber-200/80 text-right';
+          untrackedLabel.textContent = 'Untracked ' + formatStudyMinutes(row.untrackedMinutes);
+          details.append(studyLabel, untrackedLabel);
+          const track = document.createElement('div');
+          track.className = 'cc-hour-track';
+          const fill = document.createElement('div');
+          fill.className = 'cc-hour-study';
+          fill.style.width = (row.elapsedMinutes > 0 ? Math.min(100, row.studyMinutes / row.elapsedMinutes * 100) : 0) + '%';
+          track.appendChild(fill);
+          tile.append(top, details, track);
+          tile.title = row.label + ': ' + formatStudyMinutes(row.studyMinutes) + ' studied, ' + formatStudyMinutes(row.untrackedMinutes) + ' untracked.';
+          host.appendChild(tile);
+        });
+      }
+      if (summaryHost) {
+        summaryHost.textContent = summary.rows.length
+          ? formatStudyMinutes(summary.studyMinutes) + ' studied · ' + formatStudyMinutes(summary.untrackedMinutes) + ' untracked since ' + new Date(summary.firstAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : 'No recorded study activity for this date yet.';
+      }
+      return summary;
+    }
+
     function renderLeagueOverview() {
       const daily = state.dailyMinutes || {};
       const keys = Object.keys(daily).filter(key => Number(daily[key]) > 0);
@@ -2792,20 +2972,7 @@
           calendar.appendChild(cell);
         });
       }
-      const heatmap=document.getElementById('ccWeeklyHeatmap');
-      if(heatmap){
-        heatmap.innerHTML='';
-        const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-83);
-        const maxDaily=Math.max(60,...Array.from({length:84},(_,i)=>{const day=new Date(start);day.setDate(start.getDate()+i);return Number(daily[toDateKey(day)])||0;}));
-        for(let i=0;i<84;i++){
-          const day=new Date(start);day.setDate(start.getDate()+i);
-          const minutes=Number(daily[toDateKey(day)])||0;
-          const cell=document.createElement('div');
-          cell.className='aspect-square rounded-[3px] '+(minutes<=0?'bg-slate-800/80':minutes<maxDaily*.25?'bg-cyan-950':minutes<maxDaily*.5?'bg-cyan-800':minutes<maxDaily*.75?'bg-cyan-600':'bg-cyan-300');
-          cell.title=day.toLocaleDateString([], {month:'short',day:'numeric'})+' · '+(minutes/60).toFixed(1)+'h';
-          heatmap.appendChild(cell);
-        }
-      }
+      renderHourlyTracker(todayKey, 'ccHourlyTracker', 'ccHourlySummary');
       const monthActive=Object.keys(daily).filter(key=>key.startsWith(monthNow.getFullYear()+'-'+String(monthNow.getMonth()+1).padStart(2,'0'))&&Number(daily[key])>0).length;
       const monthMinutes=Object.entries(daily).filter(([key,value])=>key.startsWith(monthNow.getFullYear()+'-'+String(monthNow.getMonth()+1).padStart(2,'0'))).reduce((sum,[,value])=>sum+(Number(value)||0),0);
       setText('ccMonthInsight',monthActive+' active days · '+(monthMinutes/60).toFixed(1)+' focused hours this month. Every study day counts.');
@@ -4360,55 +4527,111 @@
     const reportDateInput = document.getElementById('reportDateInput');
     function renderStudyReport() {
       const dateKey = reportDateInput.value || toDateKey(new Date());
-      const sessions = (state.sessionHistory || []).filter(item => item.startedAt && toDateKey(new Date(item.startedAt)) === dateKey).sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt));
+      const parts = dateKey.split('-').map(Number);
+      const dayStart = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      const dayEnd = dayStart + 86400000;
+      const sessions = (state.sessionHistory || []).filter(item => {
+        const start = Date.parse(item.startedAt || '');
+        const end = Date.parse(item.endedAt || '');
+        return Number.isFinite(start) && Number.isFinite(end) && end > dayStart && start < dayEnd;
+      }).sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
       const dayEvents = (state.sessionEvents || []).filter(item => item.at && toDateKey(new Date(item.at)) === dateKey).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
-      const total = sessions.reduce((sum,item)=>sum+(Number(item.minutes)||0),0);
-      document.getElementById('reportTotalHours').textContent=(total/60).toFixed(2)+' h';
-      document.getElementById('reportSessionCount').textContent=sessions.length;
-      const host=document.getElementById('studyReportTimeline'); host.innerHTML='';
-      if(!sessions.length){host.innerHTML='<p class="text-slate-500">No completed focus sessions recorded for this date.</p>';}
-      let previous=null;
-      const fmt=value=>new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-      sessions.forEach((item,index)=>{
-        if(previous){
-          const gap=Math.max(0,(Date.parse(item.startedAt)-Date.parse(previous.endedAt))/60000);
-          const breakRow=document.createElement('div'); breakRow.className='rounded-xl border border-amber-300/15 bg-amber-300/[.04] px-3 py-2';
-          const title=document.createElement('div'); title.className='text-amber-200 font-semibold'; title.textContent='BREAK · '+fmt(previous.endedAt)+' → '+fmt(item.startedAt)+' · '+Math.round(gap)+' min';
-          const points=document.createElement('div'); points.className='text-[10px] text-slate-400 mt-1'; points.textContent=gap<=3?'Restart bonus: +8 XP (within 3 minutes)':gap<=10?'Restart bonus: +4 XP (within 10 minutes)':'No restart bonus · '+Math.round(gap)+' minutes between sessions';
-          breakRow.append(title,points); host.appendChild(breakRow);
+      const hourly = renderHourlyTracker(dateKey, 'studyReportHourly');
+      const total = hourly.studyMinutes;
+      document.getElementById('reportTotalHours').textContent = (total / 60).toFixed(2) + ' h';
+      document.getElementById('reportSessionCount').textContent = sessions.length;
+      document.getElementById('reportUntrackedTime').textContent = hourly.rows.length ? formatStudyMinutes(hourly.untrackedMinutes) : '—';
+      const longest = sessions.reduce((best, item) => Math.max(best, Number(item.minutes) || 0), 0);
+      document.getElementById('reportLongestSession').textContent = longest ? formatStudyMinutes(longest) : '—';
+      document.getElementById('reportPeakHour').textContent = hourly.peakHour
+        ? 'Peak: ' + hourly.peakHour.label + ' · ' + formatStudyMinutes(hourly.peakHour.studyMinutes)
+        : 'Peak study hour: —';
+
+      const host = document.getElementById('studyReportTimeline');
+      host.innerHTML = '';
+      if (!sessions.length) {
+        host.innerHTML = '<p class="text-slate-500">No completed focus sessions recorded for this date.</p>';
+      }
+      let previous = null;
+      const fmt = value => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      sessions.forEach((item, index) => {
+        const start = Date.parse(item.startedAt);
+        const end = Date.parse(item.endedAt);
+        if (previous) {
+          const gap = Math.max(0, (start - Date.parse(previous.endedAt)) / 60000);
+          if (gap >= 1) {
+            const gapRow = document.createElement('div');
+            gapRow.className = 'rounded-xl border border-amber-300/15 bg-amber-300/[.04] px-3 py-2';
+            const gapTitle = document.createElement('div');
+            gapTitle.className = 'text-amber-200 font-semibold';
+            gapTitle.textContent = 'UNTRACKED GAP · ' + fmt(previous.endedAt) + ' → ' + fmt(item.startedAt) + ' · ' + formatStudyMinutes(gap);
+            const gapDetail = document.createElement('div');
+            gapDetail.className = 'text-[10px] text-slate-400 mt-1';
+            gapDetail.textContent = 'No focus time was logged in this interval. Add a note below if you want to record what you were doing.';
+            gapRow.append(gapTitle, gapDetail);
+            host.appendChild(gapRow);
+          }
         }
-        const row=document.createElement('div'); row.className='rounded-xl border border-cyan-300/15 bg-cyan-300/[.04] px-3 py-2 flex flex-wrap justify-between gap-2';
-        const left=document.createElement('div');
-        const title=document.createElement('div'); title.className='font-semibold text-cyan-100'; title.textContent=(item.manual?'MANUAL STUDY':'FOCUS '+String(index+1).padStart(2,'0'))+' · '+(getSubjectMeta(item.subjectId).name||'Study');
-        const times=document.createElement('div'); times.className='text-[10px] text-slate-400 mt-1'; times.textContent=fmt(item.startedAt)+' → '+fmt(item.endedAt)+' · '+Number(item.minutes||0)+' min';
-        left.append(title,times);
-        const earned=document.createElement('div'); earned.className='text-right text-[10px] text-amber-200 font-mono-tech'; earned.textContent='+'+(item.xp||0)+' XP';
-        row.append(left,earned); host.appendChild(row); previous=item;
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-cyan-300/15 bg-cyan-300/[.04] px-3 py-2 flex flex-wrap justify-between gap-2';
+        const left = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'font-semibold text-cyan-100';
+        title.textContent = (item.manual ? 'MANUAL STUDY' : 'FOCUS ' + String(index + 1).padStart(2, '0')) + ' · ' + (getSubjectMeta(item.subjectId).name || 'Study');
+        const times = document.createElement('div');
+        times.className = 'text-[10px] text-slate-400 mt-1';
+        times.textContent = fmt(item.startedAt) + ' → ' + fmt(item.endedAt) + ' · ' + formatStudyMinutes(item.minutes);
+        left.append(title, times);
+        const earned = document.createElement('div');
+        earned.className = 'text-right text-[10px] text-amber-200 font-mono-tech';
+        earned.textContent = '+' + (item.xp || 0) + ' XP';
+        row.append(left, earned);
+        host.appendChild(row);
+        previous = item;
       });
-      const activityEvents = dayEvents.filter(item => !['completed'].includes(item.type));
+
+      const activityEvents = dayEvents.filter(item => !['completed', 'manual_study_logged', 'manual_study_removed'].includes(item.type));
       if (activityEvents.length) {
-        const heading = document.createElement('div'); heading.className = 'pt-3 pb-1 text-[10px] font-mono-tech uppercase tracking-[.18em] text-slate-500'; heading.textContent = 'SESSION ACTIVITY · START / PAUSE / RESUME / INTERRUPT'; host.appendChild(heading);
+        const heading = document.createElement('div');
+        heading.className = 'pt-3 pb-1 text-[10px] font-mono-tech uppercase tracking-[.18em] text-slate-500';
+        heading.textContent = 'TIMER ACTIVITY · START / PAUSE / RESUME / INTERRUPT';
+        host.appendChild(heading);
         activityEvents.forEach(event => {
-          const row = document.createElement('div'); row.className = 'rounded-xl border border-white/[.08] bg-white/[.025] px-3 py-2 flex flex-wrap items-center justify-between gap-2';
+          const row = document.createElement('div');
+          row.className = 'rounded-xl border border-white/[.08] bg-white/[.025] px-3 py-2 flex flex-wrap items-center justify-between gap-2';
           const left = document.createElement('div');
-          const label = document.createElement('div'); label.className = 'text-xs font-semibold text-slate-200';
+          const label = document.createElement('div');
+          label.className = 'text-xs font-semibold text-slate-200';
           const labels = { started: 'SESSION STARTED', resumed: 'SESSION RESUMED', paused: 'SESSION PAUSED', interrupted: 'SESSION INTERRUPTED', recovered_pause: 'SESSION RECOVERED AS PAUSED' };
           label.textContent = labels[event.type] || String(event.type || 'SESSION EVENT').toUpperCase();
-          const detail = document.createElement('div'); detail.className = 'text-[10px] text-slate-500 mt-1';
-          const eventTime = new Date(event.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+          const detail = document.createElement('div');
+          detail.className = 'text-[10px] text-slate-500 mt-1';
+          const eventTime = new Date(event.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           const elapsed = Math.max(0, Number(event.elapsedMs) || 0);
-          detail.textContent = eventTime + (elapsed ? ' · ' + (elapsed / 60000).toFixed(1) + ' min active so far' : '') + (event.reason ? ' · ' + event.reason : '');
-          left.append(label, detail); row.appendChild(left); host.appendChild(row);
+          detail.textContent = eventTime + (elapsed ? ' · ' + formatStudyMinutes(elapsed / 60000) + ' active so far' : '') + (event.reason ? ' · ' + event.reason : '');
+          left.append(label, detail);
+          row.appendChild(left);
+          host.appendChild(row);
         });
       }
-      const notesHost=document.getElementById('absenceNotesList'); notesHost.innerHTML='';
-      (state.absenceNotes||[]).filter(note=>note.dateKey===dateKey).forEach(note=>{
-        const item=document.createElement('div'); item.className='rounded-lg border border-white/10 bg-white/[.03] px-3 py-2';
-        const when=document.createElement('div'); when.className='text-[10px] text-cyan-200'; when.textContent=new Date(note.from).toLocaleString()+' → '+new Date(note.to).toLocaleString();
-        const reason=document.createElement('div'); reason.className='text-xs text-slate-200 mt-1'; reason.textContent=note.reason;
-        item.append(when,reason); notesHost.appendChild(item);
+
+      const notesHost = document.getElementById('absenceNotesList');
+      notesHost.innerHTML = '';
+      (state.absenceNotes || []).filter(note => note.dateKey === dateKey).forEach(note => {
+        const item = document.createElement('div');
+        item.className = 'rounded-lg border border-white/10 bg-white/[.03] px-3 py-2';
+        const when = document.createElement('div');
+        when.className = 'text-[10px] text-cyan-200';
+        when.textContent = new Date(note.from).toLocaleString() + ' → ' + new Date(note.to).toLocaleString();
+        const reason = document.createElement('div');
+        reason.className = 'text-xs text-slate-200 mt-1';
+        reason.textContent = note.reason;
+        item.append(when, reason);
+        notesHost.appendChild(item);
       });
-      if(!(state.absenceNotes||[]).some(note=>note.dateKey===dateKey)) notesHost.innerHTML='<p class="text-[10px] text-slate-500">No absence notes for this date.</p>';
+      if (!(state.absenceNotes || []).some(note => note.dateKey === dateKey)) {
+        notesHost.innerHTML = '<p class="text-[10px] text-slate-500">No time-away notes for this date.</p>';
+      }
     }
     function openStudyReport() {
       reportDateInput.value=toDateKey(new Date());
